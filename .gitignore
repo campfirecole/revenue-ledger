@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.env
+.campfire-oauth-token.json
+campfire-app-credentials.json

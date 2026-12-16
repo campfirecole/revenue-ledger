@@ -1,0 +1,2732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Revenue Ledger</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --panel-2: #1f2937;
+    --border: #334155;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-2: #38bdf8;
+    --accent-3: #c084fc;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --row-alt: #0b1220;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .wrap { max-width: 1320px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin-bottom: 18px; flex-wrap: wrap;
+  }
+  h1 { font-size: 22px; margin: 0; letter-spacing: .2px; }
+  h1 .accent { color: var(--accent); }
+  header .sub { color: var(--muted); font-size: 13px; }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  section h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--muted); margin: 0 0 14px 0; font-weight: 600;
+  }
+  .grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(12, 1fr);
+  }
+  .col-3 { grid-column: span 3; }
+  .col-4 { grid-column: span 4; }
+  .col-6 { grid-column: span 6; }
+  .col-12 { grid-column: span 12; }
+  @media (max-width: 900px) {
+    .col-3, .col-4, .col-6 { grid-column: span 12; }
+  }
+  label {
+    display: block; font-size: 11px; letter-spacing: .8px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px; font-weight: 600;
+  }
+  label .req { color: var(--accent); }
+  label .opt { color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
+  input[type="text"], input[type="number"], input[type="date"], input[type="password"], textarea, select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  textarea { min-height: 72px; resize: vertical; }
+  .computed {
+    padding: 10px 12px; border-radius: 6px; border: 1px dashed var(--border);
+    background: #0a1424; color: var(--accent); font-weight: 700; font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
+  button {
+    padding: 11px 22px; border-radius: 6px; border: 0;
+    background: var(--accent); color: #022c22; font-weight: 700; cursor: pointer;
+    font-size: 14px; letter-spacing: .3px;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.05); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: transparent; color: var(--danger); padding: 4px 8px; font-weight: 600; font-size: 12px; }
+  button.danger:hover { background: rgba(239,68,68,.1); }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+  .warn {
+    background: rgba(245, 158, 11, .12); color: var(--warning); border: 1px solid rgba(245,158,11,.35);
+    padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 14px;
+  }
+  .msg {
+    padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-top: 12px; font-family: ui-monospace, monospace;
+    white-space: pre-wrap;
+  }
+  .msg.ok { background: rgba(16,185,129,.1); color: var(--accent); border: 1px solid rgba(16,185,129,.35); }
+  .msg.err { background: rgba(239,68,68,.1); color: var(--danger); border: 1px solid rgba(239,68,68,.35); }
+  .msg.info { background: rgba(56,189,248,.08); color: var(--accent-2); border: 1px solid rgba(56,189,248,.35); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); text-align: center; padding: 30px 0; font-style: italic; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    letter-spacing: .4px; text-transform: uppercase;
+  }
+  .pill.ok { background: rgba(16,185,129,.15); color: var(--accent); }
+  .pill.err { background: rgba(239,68,68,.15); color: var(--danger); }
+  .totals {
+    display: flex; justify-content: flex-end; gap: 28px; margin-top: 14px; padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .totals div { font-size: 13px; color: var(--muted); }
+  .totals strong { display: block; color: var(--text); font-size: 18px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; flex-wrap: wrap; }
+  .tab {
+    padding: 12px 22px; cursor: pointer; font-weight: 600; color: var(--muted);
+    border-bottom: 2px solid transparent; user-select: none; font-size: 14px;
+    transition: color .15s, border-color .15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .tab.active.usage { border-bottom-color: var(--accent-2); }
+  .tab.active.milestones { border-bottom-color: var(--accent-3); }
+  .tab.active.subscriptions { border-bottom-color: var(--warning); }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .accent2 { color: var(--accent-2); }
+  .accent3 { color: var(--accent-3); }
+  .accent4 { color: var(--warning); }
+
+  /* Status badges in header */
+  .status-row {
+    display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+    font-size: 13px; color: var(--muted);
+  }
+  .status-row .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background: var(--muted); margin-right: 6px; vertical-align: middle; }
+  .status-row .dot.ok { background: var(--accent); }
+  .status-row .dot.err { background: var(--danger); }
+  .status-row .dot.loading { background: var(--warning); }
+  .pulse { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* ===== Invoices & Credit Memos ===== */
+  :root { --accent-5: #f472b6; --accent-6: #a3e635; }
+  .tab.active.invoices { border-bottom-color: var(--accent-5); }
+  .tab.active.creditmemos { border-bottom-color: var(--accent-6); }
+  .col-5 { grid-column: span 5; }
+  @media (max-width: 900px) { .col-5 { grid-column: span 12; } }
+  .accent5 { color: var(--accent-5); }
+  .accent6 { color: var(--accent-6); }
+  h3.lines-h {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
+    margin: 20px 0 8px; font-weight: 600;
+  }
+  table.lines th, table.lines td { padding: 6px 6px; border-bottom: 1px solid var(--border); }
+  table.lines tbody tr:nth-child(even) { background: transparent; }
+  table.lines input, table.lines select { padding: 8px 9px; font-size: 13px; }
+  table.lines td.num { white-space: nowrap; color: var(--text); font-weight: 600; }
+  .lines-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 12px; flex-wrap: wrap; }
+  .lines-foot .sum { font-size: 13px; color: var(--muted); }
+  .lines-foot .sum strong { color: var(--text); font-size: 18px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+  button.small { padding: 7px 12px; font-size: 13px; }
+  .file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .file-row input[type="file"] { color: var(--muted); font-size: 13px; }
+  .lines-wrap { overflow-x: auto; }
+  td .row-actions { display: flex; gap: 4px; justify-content: flex-end; }
+  button.link { background: transparent; color: var(--accent-2); padding: 4px 8px; font-weight: 600; font-size: 12px; }
+  button.link:hover { background: rgba(56,189,248,.1); }
+  .pill.muted { background: rgba(148,163,184,.15); color: var(--muted); }
+  .conn-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* ===== Project time (Project Accounting) ===== */
+  :root { --accent-7: #fb923c; }
+  .accent7 { color: var(--accent-7); }
+  .dest-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .dest-label { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { background: var(--panel-2); color: var(--muted); border: 0; border-radius: 0; padding: 8px 14px; font-size: 13px; font-weight: 600; }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button.on { background: var(--accent-7); color: #2a1404; }
+  .seg button[data-dest-opt="contract"].on { background: var(--accent); color: #022c22; }
+  .proj-box { border: 1px solid rgba(251,146,60,.35); background: rgba(251,146,60,.05); border-radius: 8px; padding: 14px 16px 6px; }
+  .proj-box h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-7); margin: 0 0 12px; font-weight: 700; }
+  .proj-box .computed { color: var(--accent-7); font-size: 14px; }
+  #panel-hours .hide { display: none !important; }
+  a.plink { color: var(--accent-7); font-weight: 600; text-decoration: none; }
+  a.plink:hover { text-decoration: underline; }
+  .lc-back { position: fixed; inset: 0; background: rgba(2,6,23,.72); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .lc-back[hidden] { display: none; }
+  .lc-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; max-width: 460px; width: 92%; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .lc-text { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Campfire <span class="accent">Revenue Ledger</span></h1>
+    <div class="sub">Hours · Project Time · Usage · Milestones · Subscriptions · Invoices · Credit Memos — pushes directly to Campfire's API</div>
+  </div>
+  <div class="status-row">
+    <span><span id="dotData" class="dot loading pulse"></span><span id="dataStatus">Loading data…</span></span>
+    <button class="secondary" id="refreshBtn" type="button" style="padding: 8px 14px;">↻ Refresh data</button>
+  </div>
+</header>
+
+<section id="connSection">
+  <h2>Campfire Connection</h2>
+  <input type="hidden" id="apiToken" value="" />
+  <div class="conn-row">
+    <span><span id="dotConn" class="dot loading pulse"></span><span id="connStatus">Checking connection…</span></span>
+    <button type="button" id="connectBtn" style="display:none; padding: 8px 14px;">Connect to Campfire</button>
+    <button type="button" class="secondary" id="disconnectBtn" style="display:none; padding: 8px 14px;">Disconnect</button>
+  </div>
+  <div class="hint">Signs in through the Revenue Ledger app in Campfire (Settings → Apps). No API token is stored in this page.</div>
+</section>
+
+<div class="tabs">
+  <div class="tab active" data-tab="hours">Professional Services Hours</div>
+  <div class="tab usage" data-tab="usage">Usage in Arrears (units)</div>
+  <div class="tab milestones" data-tab="milestones">Milestones</div>
+  <div class="tab subscriptions" data-tab="subscriptions">Subscriptions</div>
+  <div class="tab invoices" data-tab="invoices">Invoices</div>
+  <div class="tab creditmemos" data-tab="creditmemos">Credit Memos</div>
+</div>
+
+<!-- ===================== HOURS TAB ===================== -->
+<div class="tab-panel active" id="panel-hours">
+
+<section>
+  <h2>New Hours Entry</h2>
+  <div class="dest-bar">
+    <span class="dest-label">Push to</span>
+    <div class="seg" id="hoursDest">
+      <button type="button" data-dest-opt="contract" class="on">Contract usage</button>
+      <button type="button" data-dest-opt="project">Project time</button>
+      <button type="button" data-dest-opt="both">Both</button>
+    </div>
+    <span class="hint" id="destHint" style="margin:0"></span>
+  </div>
+  <div class="grid">
+    <div class="col-6" data-dest="contract">
+      <label>Contract <span class="req">*</span></label>
+      <input type="text" data-form="hours" data-field="contract" list="contractList" placeholder="Type contract name or ID…" autocomplete="off" />
+      <div class="hint" data-hint="contract"></div>
+    </div>
+    <div class="col-6" data-dest="contract">
+      <label>Product <span class="req">*</span></label>
+      <input type="text" data-form="hours" data-field="product" list="productList" placeholder="Type product name…" autocomplete="off" />
+      <div class="hint" data-hint="product"></div>
+    </div>
+    <div class="col-4">
+      <label>Employee <span class="req">*</span></label>
+      <input type="text" data-form="hours" data-field="employee" list="employeeList" placeholder="Select or type a name…" autocomplete="off" />
+      <div class="hint">Contract: added as <code>[Name]</code> prefix. Project: must be a Campfire employee.</div>
+    </div>
+    <div class="col-4">
+      <label>Start Date <span class="req">*</span></label>
+      <input type="date" data-form="hours" data-field="startDate" />
+    </div>
+    <div class="col-4">
+      <label>End Date <span class="req">*</span></label>
+      <input type="date" data-form="hours" data-field="endDate" />
+    </div>
+    <div class="col-4">
+      <label>Quantity (hours) <span class="req">*</span></label>
+      <input type="number" data-form="hours" data-field="qty" step="0.25" min="0" placeholder="e.g. 40" />
+    </div>
+    <div class="col-4">
+      <label id="hoursRateLabel">Rate ($/hour) <span class="req">*</span></label>
+      <input type="number" data-form="hours" data-field="rate" step="0.01" min="0" placeholder="e.g. 150.00" />
+      <div class="hint" id="hoursRateHint">Auto-fills from product price when product is picked.</div>
+    </div>
+    <div class="col-4">
+      <label>Amount (computed)</label>
+      <div class="computed" data-amount="hours">$0.00</div>
+    </div>
+    <div class="col-12 proj-box hide" data-dest="project">
+      <h3>Project Accounting</h3>
+      <div class="grid">
+        <div class="col-6">
+          <label>Project <span class="req">*</span></label>
+          <input type="text" data-pform="project" list="projectList" placeholder="Type project number or name…" autocomplete="off" />
+          <div class="hint" data-phint="project"></div>
+        </div>
+        <div class="col-3">
+          <label>Status</label>
+          <select data-pform="status">
+            <option value="approved">Approved</option>
+            <option value="draft">Draft (review in Campfire)</option>
+          </select>
+        </div>
+        <div class="col-3">
+          <label>Billable</label>
+          <select data-pform="billable">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="col-3">
+          <label>Time Type</label>
+          <select data-pform="timeType">
+            <option value="regular">Regular</option>
+            <option value="overtime">Overtime</option>
+            <option value="internal">Internal</option>
+            <option value="time_off">Time off</option>
+            <option value="holiday">Holiday</option>
+          </select>
+        </div>
+        <div class="col-3">
+          <label>Split Hours</label>
+          <select data-pform="split">
+            <option value="weekdays">Across weekdays</option>
+            <option value="every">Across every day</option>
+            <option value="single">One entry on end date</option>
+          </select>
+        </div>
+        <div class="col-3">
+          <label>Cost Rate ($/hour) <span class="opt">(optional)</span></label>
+          <input type="number" data-pform="cost" step="0.01" min="0" placeholder="Blank = Campfire's" />
+        </div>
+        <div class="col-3">
+          <label>Entries</label>
+          <div class="computed" data-pamount>Enter dates and hours.</div>
+        </div>
+        <div class="col-12">
+          <div class="hint" data-phint="rates" style="margin-top:-6px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-12">
+      <label>Description <span class="opt">(optional)</span></label>
+      <textarea data-form="hours" data-field="desc" placeholder="e.g. Hours worked on Project X - March"></textarea>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="secondary" data-clear="hours" type="button">Clear Form</button>
+    <button data-hsubmit="hours" type="button">Add to Ledger &amp; Submit</button>
+  </div>
+  <div data-msg="hours"></div>
+  <div data-pmsg></div>
+</section>
+
+<section data-dest="contract">
+  <h2>Hours Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Employee</th><th>Contract</th><th>Product</th><th>Period</th>
+      <th class="num">Hrs</th><th class="num">Rate</th><th class="num">Amount</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody data-ledger="hours"></tbody>
+  </table>
+  <div class="empty" data-empty="hours">No entries yet — submit above to start the ledger.</div>
+  <div class="totals" data-totals="hours" style="display:none;">
+    <div>Total Hours<strong data-total-qty="hours">0.00</strong></div>
+    <div>Total Billed<strong data-total-amt="hours">$0.00</strong></div>
+    <div>Submitted<strong data-total-cnt="hours">0</strong></div>
+  </div>
+</section>
+
+<section data-dest="project" class="hide">
+  <h2>Project Time Ledger <span class="accent7">· Project Accounting</span></h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Employee</th><th>Project</th><th>Work Dates</th>
+      <th class="num">Entries</th><th class="num">Hrs</th><th class="num">Bill Rate</th><th class="num">Billable Value</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody data-pledger></tbody>
+  </table>
+  <div class="empty" data-pempty>No project time pushed yet from this page.</div>
+  <div class="totals" data-ptotals style="display:none;">
+    <div>Total Hours<strong data-ptotal-hrs>0.00</strong></div>
+    <div>Billable Value<strong data-ptotal-bill>$0.00</strong></div>
+    <div>Labor Cost<strong data-ptotal-cost>$0.00</strong></div>
+    <div>Entries<strong data-ptotal-cnt>0</strong></div>
+  </div>
+</section>
+</div>
+
+<!-- ===================== USAGE TAB ===================== -->
+<div class="tab-panel" id="panel-usage">
+
+<section>
+  <h2>New <span class="accent2">Usage in Arrears</span> Entry</h2>
+  <div class="grid">
+    <div class="col-6">
+      <label>Contract <span class="req">*</span></label>
+      <input type="text" data-form="usage" data-field="contract" list="contractList" placeholder="Type contract name or ID…" autocomplete="off" />
+      <div class="hint" data-hint="contract"></div>
+    </div>
+    <div class="col-6">
+      <label>Product <span class="req">*</span></label>
+      <input type="text" data-form="usage" data-field="product" list="productList" placeholder="Type product name…" autocomplete="off" />
+      <div class="hint" data-hint="product"></div>
+    </div>
+    <div class="col-6">
+      <label>Start Date <span class="req">*</span></label>
+      <input type="date" data-form="usage" data-field="startDate" />
+    </div>
+    <div class="col-6">
+      <label>End Date <span class="req">*</span></label>
+      <input type="date" data-form="usage" data-field="endDate" />
+    </div>
+    <div class="col-4">
+      <label>Quantity (units) <span class="req">*</span></label>
+      <input type="number" data-form="usage" data-field="qty" step="any" min="0" placeholder="e.g. 1000" />
+    </div>
+    <div class="col-4">
+      <label>Rate ($/unit) <span class="req">*</span></label>
+      <input type="number" data-form="usage" data-field="rate" step="0.0001" min="0" placeholder="e.g. 0.05" />
+      <div class="hint">Auto-fills from product price when product is picked.</div>
+    </div>
+    <div class="col-4">
+      <label>Amount (computed)</label>
+      <div class="computed" data-amount="usage">$0.00</div>
+    </div>
+    <div class="col-12">
+      <label>Description <span class="opt">(optional)</span></label>
+      <textarea data-form="usage" data-field="desc" placeholder="e.g. API call usage - Q2"></textarea>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="secondary" data-clear="usage" type="button">Clear Form</button>
+    <button data-submit="usage" type="button">Add to Ledger &amp; Submit</button>
+  </div>
+  <div data-msg="usage"></div>
+</section>
+
+<section>
+  <h2>Usage Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Contract</th><th>Product</th><th>Period</th>
+      <th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody data-ledger="usage"></tbody>
+  </table>
+  <div class="empty" data-empty="usage">No entries yet — submit above to start the ledger.</div>
+  <div class="totals" data-totals="usage" style="display:none;">
+    <div>Total Units<strong data-total-qty="usage">0.00</strong></div>
+    <div>Total Billed<strong data-total-amt="usage">$0.00</strong></div>
+    <div>Submitted<strong data-total-cnt="usage">0</strong></div>
+  </div>
+</section>
+</div>
+
+<!-- ===================== MILESTONES TAB ===================== -->
+<div class="tab-panel" id="panel-milestones">
+
+<section>
+  <h2>New <span class="accent3">Milestone</span></h2>
+  <div class="grid">
+    <div class="col-6">
+      <label>Contract <span class="req">*</span></label>
+      <input type="text" data-form="milestones" data-field="contract" list="contractList" placeholder="Type contract name or ID…" autocomplete="off" />
+      <div class="hint" data-hint="contract"></div>
+    </div>
+    <div class="col-6">
+      <label>Product <span class="req">*</span></label>
+      <input type="text" data-form="milestones" data-field="product" list="productList" placeholder="Type product name…" autocomplete="off" />
+      <div class="hint" data-hint="product"></div>
+    </div>
+    <div class="col-6">
+      <label>Milestone Name <span class="opt">(auto-generated if blank)</span></label>
+      <input type="text" data-form="milestones" data-field="name" placeholder="e.g. Phase 1 delivery" />
+    </div>
+    <div class="col-6">
+      <label>Milestone Date <span class="req">*</span></label>
+      <input type="date" data-form="milestones" data-field="msDate" />
+    </div>
+    <div class="col-4">
+      <label>Quantity <span class="req">*</span></label>
+      <input type="number" data-form="milestones" data-field="qty" step="any" min="0" placeholder="e.g. 1" />
+    </div>
+    <div class="col-4">
+      <label>Rate <span class="req">*</span></label>
+      <input type="number" data-form="milestones" data-field="rate" step="0.01" min="0" placeholder="e.g. 5000.00" />
+      <div class="hint">Auto-fills from product price when product is picked.</div>
+    </div>
+    <div class="col-4">
+      <label>Amount (computed)</label>
+      <div class="computed" data-amount="milestones">$0.00</div>
+    </div>
+    <div class="col-12">
+      <label>Description <span class="opt">(optional)</span></label>
+      <textarea data-form="milestones" data-field="desc" placeholder="e.g. Phase 1 deliverables accepted by client"></textarea>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="secondary" data-clear="milestones" type="button">Clear Form</button>
+    <button data-submit="milestones" type="button">Add to Ledger &amp; Submit</button>
+  </div>
+  <div data-msg="milestones"></div>
+</section>
+
+<section>
+  <h2>Milestones Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Contract</th><th>Product</th><th>Milestone</th><th>Date</th>
+      <th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody data-ledger="milestones"></tbody>
+  </table>
+  <div class="empty" data-empty="milestones">No entries yet — submit above to start the ledger.</div>
+  <div class="totals" data-totals="milestones" style="display:none;">
+    <div>Total Qty<strong data-total-qty="milestones">0.00</strong></div>
+    <div>Total Billed<strong data-total-amt="milestones">$0.00</strong></div>
+    <div>Submitted<strong data-total-cnt="milestones">0</strong></div>
+  </div>
+</section>
+</div>
+
+<!-- ===================== SUBSCRIPTIONS TAB ===================== -->
+<div class="tab-panel" id="panel-subscriptions">
+
+<section>
+  <h2>New <span class="accent4">Subscription</span></h2>
+  <div class="grid">
+    <div class="col-6">
+      <label>Contract <span class="req">*</span></label>
+      <input type="text" data-form="subscriptions" data-field="contract" list="contractList" placeholder="Type contract name or ID…" autocomplete="off" />
+      <div class="hint" data-hint="contract"></div>
+    </div>
+    <div class="col-6">
+      <label>Product <span class="req">*</span></label>
+      <input type="text" data-form="subscriptions" data-field="product" list="productList" placeholder="Type product name…" autocomplete="off" />
+      <div class="hint" data-hint="product"></div>
+    </div>
+    <div class="col-3">
+      <label>Start Date <span class="req">*</span></label>
+      <input type="date" data-form="subscriptions" data-field="startDate" />
+    </div>
+    <div class="col-3">
+      <label>End Date <span class="req">*</span></label>
+      <input type="date" data-form="subscriptions" data-field="endDate" />
+      <div class="hint" data-hint="subterm"></div>
+    </div>
+    <div class="col-3">
+      <label>Total Contract Value <span class="req">*</span></label>
+      <input type="number" data-form="subscriptions" data-field="total" step="0.01" min="0" placeholder="e.g. 120000.00" />
+    </div>
+    <div class="col-3">
+      <label>MRR ($/month) <span class="opt">(auto · editable)</span></label>
+      <input type="number" data-form="subscriptions" data-field="mrr" step="0.01" min="0" placeholder="auto = total ÷ months" />
+      <div class="hint">Auto-filled as total ÷ term months. Edit to override.</div>
+    </div>
+    <div class="col-12">
+      <div class="computed" data-amount="subscriptions">Enter dates and total to see schedule.</div>
+    </div>
+    <div class="col-4">
+      <label>Invoice Calculation <span class="opt">(optional)</span></label>
+      <select data-form="subscriptions" data-field="invoiceCalc">
+        <option value="">— Campfire default —</option>
+        <option value="FIXED_RATE">Fixed Rate (rate constant)</option>
+        <option value="FIXED_QUANTITY">Fixed Quantity (seats constant)</option>
+      </select>
+    </div>
+    <div class="col-4">
+      <label>Renewal Behavior <span class="opt">(optional)</span></label>
+      <select data-form="subscriptions" data-field="renewal">
+        <option value="">— Campfire default —</option>
+        <option value="FIXED_END">Fixed End Date</option>
+        <option value="FOLLOW_CONTRACT">Follow Contract</option>
+      </select>
+    </div>
+    <div class="col-4">
+      <label>Source <span class="opt">(optional)</span></label>
+      <select data-form="subscriptions" data-field="source">
+        <option value="">— Campfire default —</option>
+        <option value="MANUAL">Manual</option>
+        <option value="SALESFORCE">Salesforce</option>
+        <option value="HUBSPOT">Hubspot</option>
+        <option value="STRIPE">Stripe</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <label>Quantity <span class="opt">(optional)</span></label>
+      <input type="number" data-form="subscriptions" data-field="qty" step="any" min="0" placeholder="e.g. 25 seats" />
+    </div>
+    <div class="col-3">
+      <label>Rate <span class="opt">(optional)</span></label>
+      <input type="number" data-form="subscriptions" data-field="rate" step="0.01" min="0" placeholder="per-unit rate" />
+    </div>
+    <div class="col-6">
+      <label>External ID <span class="opt">(optional)</span></label>
+      <input type="text" data-form="subscriptions" data-field="externalId" maxlength="250" placeholder="e.g. CRM / Stripe id" autocomplete="off" />
+    </div>
+    <div class="col-12">
+      <label>Description / Notes <span class="opt">(optional)</span></label>
+      <textarea data-form="subscriptions" data-field="desc" placeholder="e.g. Platform subscription — annual term billed monthly"></textarea>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="secondary" data-clear="subscriptions" type="button">Clear Form</button>
+    <button data-submit="subscriptions" type="button">Add to Ledger &amp; Submit</button>
+  </div>
+  <div data-msg="subscriptions"></div>
+</section>
+
+<section>
+  <h2>Subscriptions Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Contract</th><th>Product</th><th>Term</th>
+      <th class="num">Months</th><th class="num">MRR</th><th class="num">Total Value</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody data-ledger="subscriptions"></tbody>
+  </table>
+  <div class="empty" data-empty="subscriptions">No entries yet — submit above to start the ledger.</div>
+  <div class="totals" data-totals="subscriptions" style="display:none;">
+    <div>Total MRR<strong data-total-qty="subscriptions">$0.00</strong></div>
+    <div>Total Contract Value<strong data-total-amt="subscriptions">$0.00</strong></div>
+    <div>Submitted<strong data-total-cnt="subscriptions">0</strong></div>
+  </div>
+</section>
+</div>
+
+
+<!-- ===================== INVOICES TAB ===================== -->
+<div class="tab-panel" id="panel-invoices">
+
+<section>
+  <h2>New <span class="accent5">Invoice</span></h2>
+  <div class="grid">
+    <div class="col-4">
+      <label>Entity <span class="req">*</span></label>
+      <select data-arform="invoices" data-arfield="entity"><option value="">Loading entities…</option></select>
+      <div class="hint" data-arhint="entity"></div>
+    </div>
+    <div class="col-5">
+      <label>Customer <span class="req">*</span></label>
+      <input type="text" data-arform="invoices" data-arfield="customer" list="customerList" placeholder="Type customer name or ID…" autocomplete="off" />
+      <div class="hint" data-arhint="customer"></div>
+    </div>
+    <div class="col-3">
+      <label>Currency <span class="req">*</span></label>
+      <input type="text" data-arform="invoices" data-arfield="currency" maxlength="3" placeholder="USD" />
+      <div class="hint">Defaults to the entity currency.</div>
+    </div>
+    <div class="col-3">
+      <label>Invoice Date <span class="req">*</span></label>
+      <input type="date" data-arform="invoices" data-arfield="invoiceDate" />
+    </div>
+    <div class="col-3">
+      <label>Terms <span class="opt">(optional)</span></label>
+      <select data-arform="invoices" data-arfield="terms">
+        <option value="">—</option>
+        <option value="due_on_receipt">Due on receipt</option>
+        <option value="net_5">Net 5</option>
+        <option value="net_7">Net 7</option>
+        <option value="net_10">Net 10</option>
+        <option value="net_15">Net 15</option>
+        <option value="net_20">Net 20</option>
+        <option value="net_30">Net 30</option>
+        <option value="net_40">Net 40</option>
+        <option value="net_45">Net 45</option>
+        <option value="net_60">Net 60</option>
+        <option value="net_90">Net 90</option>
+        <option value="net_105">Net 105</option>
+        <option value="net_120">Net 120</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="col-3">
+      <label>Due Date <span class="req">*</span></label>
+      <input type="date" data-arform="invoices" data-arfield="dueDate" />
+      <div class="hint">Auto-set from terms.</div>
+    </div>
+    <div class="col-3">
+      <label>Invoice # <span class="opt">(optional)</span></label>
+      <input type="text" data-arform="invoices" data-arfield="invoiceNumber" placeholder="Blank = Campfire assigns" />
+    </div>
+    <div class="col-4">
+      <label>PO Number <span class="opt">(optional)</span></label>
+      <input type="text" data-arform="invoices" data-arfield="poNumber" maxlength="120" />
+    </div>
+    <div class="col-4">
+      <label>Period Start <span class="opt">(optional)</span></label>
+      <input type="date" data-arform="invoices" data-arfield="periodStart" />
+    </div>
+    <div class="col-4">
+      <label>Period End <span class="opt">(optional)</span></label>
+      <input type="date" data-arform="invoices" data-arfield="periodEnd" />
+    </div>
+    <div class="col-12">
+      <label>Message on Invoice <span class="opt">(optional)</span></label>
+      <textarea data-arform="invoices" data-arfield="message" placeholder="Shown to the customer on the invoice"></textarea>
+    </div>
+  </div>
+
+  <h3 class="lines-h">Line Items</h3>
+  <div class="lines-wrap">
+    <table class="lines">
+      <thead><tr>
+        <th style="width:22%">Product</th><th style="width:22%">Description</th><th style="width:13%">Service Date</th>
+        <th style="width:8%">Qty</th><th style="width:10%">Rate</th><th class="num" style="width:10%">Amount</th>
+        <th style="width:13%">Department</th><th></th>
+      </tr></thead>
+      <tbody data-arlines="invoices"></tbody>
+    </table>
+  </div>
+  <div class="lines-foot">
+    <button class="secondary small" type="button" data-araddline="invoices">+ Add line</button>
+    <div class="sum">Invoice total<strong data-artotal="invoices">$0.00</strong></div>
+  </div>
+
+  <h3 class="lines-h">Attachment</h3>
+  <div class="file-row">
+    <input type="file" data-arform="invoices" data-arfield="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.csv,.txt,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx" />
+    <span class="hint" style="margin:0">Optional. Uploaded to the invoice right after it's created (PDF, image, Office or CSV, up to 100MB).</span>
+  </div>
+
+  <div class="actions">
+    <button class="secondary" data-arclear="invoices" type="button">Clear Form</button>
+    <button data-arsubmit="invoices" type="button">Create Invoice in Campfire</button>
+  </div>
+  <div data-armsg="invoices"></div>
+</section>
+
+<section>
+  <h2>Invoices Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Invoice</th><th>Customer</th><th>Entity</th><th>Date</th><th>Due</th>
+      <th class="num">Total</th><th>Status</th><th>Attachment</th><th></th>
+    </tr></thead>
+    <tbody data-arledger="invoices"></tbody>
+  </table>
+  <div class="empty" data-arempty="invoices">No invoices pushed yet from this page.</div>
+</section>
+</div>
+
+<!-- ===================== CREDIT MEMOS TAB ===================== -->
+<div class="tab-panel" id="panel-creditmemos">
+
+<section>
+  <h2>New <span class="accent6">Credit Memo</span></h2>
+  <div class="grid">
+    <div class="col-4">
+      <label>Entity <span class="req">*</span></label>
+      <select data-arform="creditmemos" data-arfield="entity"><option value="">Loading entities…</option></select>
+      <div class="hint" data-arhint="entity"></div>
+    </div>
+    <div class="col-5">
+      <label>Customer <span class="req">*</span></label>
+      <input type="text" data-arform="creditmemos" data-arfield="customer" list="customerList" placeholder="Type customer name or ID…" autocomplete="off" />
+      <div class="hint" data-arhint="customer"></div>
+    </div>
+    <div class="col-3">
+      <label>Currency <span class="req">*</span></label>
+      <input type="text" data-arform="creditmemos" data-arfield="currency" maxlength="3" placeholder="USD" />
+      <div class="hint">Defaults to the entity currency.</div>
+    </div>
+    <div class="col-3">
+      <label>Credit Memo Date <span class="req">*</span></label>
+      <input type="date" data-arform="creditmemos" data-arfield="memoDate" />
+    </div>
+    <div class="col-3">
+      <label>Reference # <span class="opt">(optional)</span></label>
+      <input type="text" data-arform="creditmemos" data-arfield="refNumber" maxlength="120" />
+    </div>
+    <div class="col-6">
+      <label>Credit Account <span class="opt">(optional)</span></label>
+      <input type="text" data-arform="creditmemos" data-arfield="creditAccount" list="accountList" placeholder="Blank = Campfire default (A/R)" autocomplete="off" />
+      <div class="hint" data-arhint="creditAccount"></div>
+    </div>
+    <div class="col-6">
+      <label>Revenue Contract <span class="opt">(optional)</span></label>
+      <input type="text" data-arform="creditmemos" data-arfield="contract" list="contractList" placeholder="Link to a revenue contract…" autocomplete="off" />
+      <div class="hint" data-arhint="contract"></div>
+    </div>
+    <div class="col-6">
+      <label>Message on Credit Memo <span class="opt">(optional)</span></label>
+      <textarea data-arform="creditmemos" data-arfield="message" style="min-height:44px"></textarea>
+    </div>
+  </div>
+
+  <h3 class="lines-h">Line Items</h3>
+  <div class="lines-wrap">
+    <table class="lines">
+      <thead><tr>
+        <th style="width:24%">Account <span class="req">*</span></th><th style="width:20%">Product</th><th style="width:24%">Description</th>
+        <th style="width:12%">Amount</th><th style="width:14%">Department</th><th></th>
+      </tr></thead>
+      <tbody data-arlines="creditmemos"></tbody>
+    </table>
+  </div>
+  <div class="lines-foot">
+    <button class="secondary small" type="button" data-araddline="creditmemos">+ Add line</button>
+    <div class="sum">Credit total<strong data-artotal="creditmemos">$0.00</strong></div>
+  </div>
+
+  <h3 class="lines-h">Attachment</h3>
+  <div class="file-row">
+    <input type="file" data-arform="creditmemos" data-arfield="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.csv,.txt,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx" />
+    <span class="hint" style="margin:0">Optional. Uploaded to the credit memo right after it's created.</span>
+  </div>
+
+  <div class="actions">
+    <button class="secondary" data-arclear="creditmemos" type="button">Clear Form</button>
+    <button data-arsubmit="creditmemos" type="button">Create Credit Memo in Campfire</button>
+  </div>
+  <div data-armsg="creditmemos"></div>
+</section>
+
+<section>
+  <h2>Credit Memos Ledger</h2>
+  <table>
+    <thead><tr>
+      <th>Logged</th><th>Credit Memo</th><th>Customer</th><th>Entity</th><th>Date</th>
+      <th class="num">Total</th><th>Status</th><th>Attachment</th><th></th>
+    </tr></thead>
+    <tbody data-arledger="creditmemos"></tbody>
+  </table>
+  <div class="empty" data-arempty="creditmemos">No credit memos pushed yet from this page.</div>
+</section>
+</div>
+
+<datalist id="customerList"></datalist>
+<datalist id="accountList"></datalist>
+<input type="file" id="arAttachLater" style="display:none" />
+
+<!-- shared datalists populated from API -->
+<datalist id="contractList"></datalist>
+<datalist id="productList"></datalist>
+<datalist id="employeeList"></datalist>
+<datalist id="projectList"></datalist>
+
+</div>
+
+<div id="lcModal" class="lc-back" hidden><div class="lc-card" role="dialog" aria-modal="true">
+  <div class="lc-text"></div>
+  <div class="actions"><button type="button" class="secondary" data-lc="no">Cancel</button><button type="button" data-lc="yes">Confirm</button></div>
+</div></div>
+<script>
+// window.confirm() is blocked inside Campfire's sandboxed app frame, so confirmations happen in the page.
+window.ledgerConfirm = function (text, okLabel) {
+  return new Promise(function (resolve) {
+    var m = document.getElementById("lcModal");
+    var yes = m.querySelector('[data-lc="yes"]'), no = m.querySelector('[data-lc="no"]');
+    m.querySelector(".lc-text").textContent = text;
+    yes.textContent = okLabel || "Confirm";
+    m.hidden = false;
+    function key(e) { if (e.key === "Escape") done(false); }
+    function done(v) { m.hidden = true; yes.onclick = no.onclick = m.onclick = null; document.removeEventListener("keydown", key); resolve(v); }
+    yes.onclick = function () { done(true); };
+    no.onclick = function () { done(false); };
+    m.onclick = function (e) { if (e.target === m) done(false); };
+    document.addEventListener("keydown", key);
+    yes.focus();
+  });
+};
+</script>
+<script>
+(function() {
+  "use strict";
+
+  const API_BASE = (location.protocol === "http:" || location.protocol === "https:")
+    ? ""
+    : "https://api.meetcampfire.com";
+
+  // --- DOM helpers
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const fmtMoney = n => "$" + (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const escHtml = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+  const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  // Months in a subscription term. Campfire treats end_date as the inclusive
+  // last day of the term, so the exclusive period boundary is end + 1 day.
+  // 2026-01-01 → 2026-12-31 = 12 months; 2026-06-30 → 2027-06-29 = 12 months.
+  function monthsBetween(start, end) {
+    if (!start || !end) return 0;
+    const s = new Date(start + "T00:00:00");
+    const e = new Date(end + "T00:00:00");
+    if (isNaN(s) || isNaN(e) || e < s) return 0;
+    e.setDate(e.getDate() + 1);
+    let m = (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth());
+    if (e.getDate() < s.getDate()) m -= 1;
+    return m;
+  }
+
+  // --- Token
+  const tokenEl = $("#apiToken");
+  tokenEl.value = "";  // set by the Campfire connection script below
+  function token() { return tokenEl.value.trim(); }
+
+  // --- Tabs
+  $$(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      $$(".tab").forEach(t => t.classList.remove("active"));
+      $$(".tab-panel").forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      $("#panel-" + tab.dataset.tab).classList.add("active");
+    });
+  });
+
+  // --- Live data state
+  const data = { products: [], contracts: [], consultants: [] };
+
+  async function fetchPaged(path) {
+    const out = [];
+    let url = API_BASE + path;
+    while (url) {
+      const resp = await fetch(url, { headers: { "Authorization": "Token " + token() } });
+      if (!resp.ok) throw new Error(`GET ${url} → HTTP ${resp.status}`);
+      const body = await resp.json();
+      out.push(...(body.results || []));
+      url = body.next;
+      if (url && !url.startsWith("http")) url = API_BASE + url;
+      // The API returns absolute upstream URLs in "next"; rewrite to same-origin so the proxy handles them
+      if (url && API_BASE === "" && url.startsWith("https://api.meetcampfire.com")) {
+        url = url.replace("https://api.meetcampfire.com", "");
+      }
+    }
+    return out;
+  }
+
+  function setStatus(state, text) {
+    const dot = $("#dotData");
+    dot.classList.remove("ok", "err", "loading", "pulse");
+    if (state === "ok") dot.classList.add("ok");
+    else if (state === "err") dot.classList.add("err");
+    else dot.classList.add("loading", "pulse");
+    $("#dataStatus").textContent = text;
+  }
+
+  async function loadData() {
+    setStatus("loading", "Loading data…");
+    if (!token()) {
+      setStatus("err", "Connect to Campfire to load data.");
+      return;
+    }
+    try {
+      const [products, contracts] = await Promise.all([
+        fetchPaged("/rr/api/v1/product?limit=100"),
+        fetchPaged("/rr/api/v1/contracts?limit=100"),
+      ]);
+      data.products = products
+        .filter(p => !p.is_deleted)
+        .map(p => ({
+          id: p.id,
+          name: p.product_name || p.display_name || "Unnamed",
+          display_name: p.display_name,
+          price: p.price,
+          currency: p.currency,
+          uuid: p.product_uuid,
+        }));
+      data.contracts = contracts
+        .filter(c => !c.is_deleted)
+        .map(c => ({
+          id: c.id,
+          deal_name: c.deal_name,
+          entity_name: c.entity_name,
+          consultant: c.consultant,
+          currency: c.currency,
+          status: c.status,
+        }));
+      const consultantSet = new Set();
+      data.contracts.forEach(c => { if (c.consultant) consultantSet.add(c.consultant); });
+      data.consultants = Array.from(consultantSet).sort();
+
+      populateLists();
+      setStatus("ok",
+        data.contracts.length + " contracts · " +
+        data.products.length + " products · " +
+        data.consultants.length + " employees · loaded " +
+        new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    } catch (e) {
+      setStatus("err", "Failed to load: " + e.message);
+    }
+  }
+
+  function populateLists() {
+    const cl = $("#contractList"); cl.innerHTML = "";
+    data.contracts
+      .slice()
+      .sort((a,b) => (a.deal_name||"").toLowerCase().localeCompare((b.deal_name||"").toLowerCase()))
+      .forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = `${c.deal_name || "(no name)"} — ${c.entity_name || ""} · #${c.id}`;
+        opt.dataset.id = c.id;
+        cl.appendChild(opt);
+      });
+
+    const pl = $("#productList"); pl.innerHTML = "";
+    data.products
+      .slice()
+      .sort((a,b) => (a.display_name||a.name||"").toLowerCase().localeCompare((b.display_name||b.name||"").toLowerCase()))
+      .forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = `${p.display_name || p.name} · #${p.id}`;
+        opt.dataset.id = p.id;
+        opt.dataset.price = p.price == null ? "" : String(p.price);
+        pl.appendChild(opt);
+      });
+
+    const el = $("#employeeList"); el.innerHTML = "";
+    data.consultants.forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      el.appendChild(opt);
+    });
+  }
+
+  // Datalist resolution helpers
+  function findOpt(listId, value) {
+    const list = $("#" + listId);
+    for (const opt of list.options) if (opt.value === value) return opt;
+    return null;
+  }
+  function resolveContract(value) {
+    const opt = findOpt("contractList", value);
+    if (opt) return { id: parseInt(opt.dataset.id, 10), label: value };
+    if (/^\d+$/.test((value||"").trim())) {
+      const id = parseInt(value, 10);
+      const c = data.contracts.find(x => x.id === id);
+      if (c) return { id: c.id, label: `${c.deal_name || ""} #${c.id}` };
+    }
+    return null;
+  }
+  function resolveProduct(value) {
+    const opt = findOpt("productList", value);
+    if (opt) return {
+      id: parseInt(opt.dataset.id, 10),
+      label: value,
+      price: opt.dataset.price ? parseFloat(opt.dataset.price) : null
+    };
+    return null;
+  }
+
+  // --- Per-form wiring
+  function getField(form, field) { return document.querySelector(`[data-form="${form}"][data-field="${field}"]`); }
+  function getMsg(form) { return document.querySelector(`[data-msg="${form}"]`); }
+  function showMsg(form, kind, text) {
+    const el = getMsg(form);
+    el.innerHTML = "";
+    const div = document.createElement("div");
+    div.className = "msg " + kind;
+    div.textContent = text;
+    el.appendChild(div);
+  }
+
+  function recalc(form) {
+    const q = parseFloat((getField(form, "qty")||{}).value) || 0;
+    const r = parseFloat((getField(form, "rate")||{}).value) || 0;
+    const el = document.querySelector(`[data-amount="${form}"]`);
+    if (el) el.textContent = fmtMoney(q * r);
+  }
+
+  ["hours","usage","milestones"].forEach(form => {
+    const qty = getField(form, "qty"), rate = getField(form, "rate");
+    if (qty) qty.addEventListener("input", () => recalc(form));
+    if (rate) rate.addEventListener("input", () => recalc(form));
+
+    const cInput = getField(form, "contract");
+    if (cInput) cInput.addEventListener("change", () => {
+      const c = resolveContract(cInput.value);
+      const hint = cInput.parentElement.querySelector('[data-hint="contract"]');
+      hint.textContent = c ? `Contract ID: ${c.id}` : "";
+    });
+
+    const pInput = getField(form, "product");
+    if (pInput) pInput.addEventListener("change", () => {
+      const p = resolveProduct(pInput.value);
+      const hint = pInput.parentElement.querySelector('[data-hint="product"]');
+      if (p) {
+        hint.textContent = `Product ID: ${p.id}` + (p.price != null ? ` · list price ${fmtMoney(p.price)}` : "");
+        const r = getField(form, "rate");
+        if (r && !r.value && p.price != null) {
+          r.value = Number(p.price).toFixed(form === "usage" ? 4 : 2);
+          recalc(form);
+        }
+      } else {
+        hint.textContent = "";
+      }
+    });
+  });
+
+  // --- Subscriptions wiring: contract/product hints + total→MRR recalc
+  let subMrrTouched = false;
+  (function wireSubscriptions() {
+    const cInput = getField("subscriptions", "contract");
+    if (cInput) cInput.addEventListener("change", () => {
+      const c = resolveContract(cInput.value);
+      const hint = cInput.parentElement.querySelector('[data-hint="contract"]');
+      hint.textContent = c ? `Contract ID: ${c.id}` : "";
+    });
+    const pInput = getField("subscriptions", "product");
+    if (pInput) pInput.addEventListener("change", () => {
+      const p = resolveProduct(pInput.value);
+      const hint = pInput.parentElement.querySelector('[data-hint="product"]');
+      hint.textContent = p ? (`Product ID: ${p.id}` + (p.price != null ? ` · list price ${fmtMoney(p.price)}` : "")) : "";
+    });
+    const totalEl = getField("subscriptions", "total");
+    const mrrEl = getField("subscriptions", "mrr");
+    const startEl = getField("subscriptions", "startDate");
+    const endEl = getField("subscriptions", "endDate");
+    if (mrrEl) mrrEl.addEventListener("input", () => { subMrrTouched = mrrEl.value.trim() !== ""; recalcSub(); });
+    [totalEl, startEl, endEl].forEach(el => { if (el) el.addEventListener("input", recalcSub); });
+  })();
+
+  function recalcSub() {
+    const start = (getField("subscriptions", "startDate") || {}).value || "";
+    const end = (getField("subscriptions", "endDate") || {}).value || "";
+    const mrrEl = getField("subscriptions", "mrr");
+    const total = parseFloat(getField("subscriptions", "total").value) || 0;
+    const months = monthsBetween(start, end);
+    if (!subMrrTouched) {
+      mrrEl.value = (months > 0 && total > 0) ? round2(total / months).toFixed(2) : "";
+    }
+    const mrr = parseFloat(mrrEl.value) || (months > 0 ? round2(total / months) : 0);
+    const termHint = document.querySelector('[data-hint="subterm"]');
+    if (termHint) termHint.textContent = (start && end)
+      ? (months > 0 ? `${months}-month term` : "End must be a full month after start")
+      : "";
+    const disp = document.querySelector('[data-amount="subscriptions"]');
+    if (disp) disp.textContent = (months > 0 && (total > 0 || mrr > 0))
+      ? `${months} months · MRR ${fmtMoney(mrr)}/mo · Total ${fmtMoney(total || mrr * months)}`
+      : "Enter dates and total to see schedule.";
+  }
+
+  // Clear handlers
+  document.querySelectorAll("[data-clear]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const form = btn.dataset.clear;
+      document.querySelectorAll(`[data-form="${form}"]`).forEach(el => { el.value = ""; });
+      const amt = document.querySelector(`[data-amount="${form}"]`);
+      if (amt) amt.textContent = "$0.00";
+      getMsg(form).innerHTML = "";
+      document.querySelectorAll(`#panel-${form} [data-hint]`).forEach(h => h.textContent = "");
+      if (form === "subscriptions") {
+        subMrrTouched = false;
+        if (amt) amt.textContent = "Enter dates and total to see schedule.";
+      }
+    });
+  });
+
+  // --- Ledgers
+  const ledgers = { hours: [], usage: [], milestones: [], subscriptions: [] };
+
+  function renderLedger(form) {
+    const tbody = document.querySelector(`[data-ledger="${form}"]`);
+    const empty = document.querySelector(`[data-empty="${form}"]`);
+    const totals = document.querySelector(`[data-totals="${form}"]`);
+    tbody.innerHTML = "";
+    const rows = ledgers[form];
+    if (rows.length === 0) {
+      empty.style.display = "block";
+      totals.style.display = "none";
+      return;
+    }
+    empty.style.display = "none";
+    totals.style.display = "flex";
+
+    let totalQ = 0, totalA = 0, totalC = 0;
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      const status = row.status === "ok"
+        ? `<span class="pill ok">Submitted · #${row.remote_id}</span>`
+        : `<span class="pill err">Failed</span>`;
+      let inner;
+      if (form === "hours") {
+        inner = `
+          <td>${row.logged_at}</td>
+          <td>${escHtml(row.employee)}</td>
+          <td>${escHtml(row.contract)}</td>
+          <td>${escHtml(row.product)}</td>
+          <td>${row.start} → ${row.end}</td>
+          <td class="num">${row.qty.toFixed(2)}</td>
+          <td class="num">${fmtMoney(row.rate)}</td>
+          <td class="num">${fmtMoney(row.amount)}</td>
+          <td>${status}</td>
+          <td></td>`;
+      } else if (form === "usage") {
+        inner = `
+          <td>${row.logged_at}</td>
+          <td>${escHtml(row.contract)}</td>
+          <td>${escHtml(row.product)}</td>
+          <td>${row.start} → ${row.end}</td>
+          <td class="num">${row.qty.toLocaleString()}</td>
+          <td class="num">${fmtMoney(row.rate)}</td>
+          <td class="num">${fmtMoney(row.amount)}</td>
+          <td>${status}</td>
+          <td></td>`;
+      } else if (form === "milestones") {
+        inner = `
+          <td>${row.logged_at}</td>
+          <td>${escHtml(row.contract)}</td>
+          <td>${escHtml(row.product)}</td>
+          <td>${escHtml(row.name)}</td>
+          <td>${row.msDate}</td>
+          <td class="num">${row.qty.toLocaleString()}</td>
+          <td class="num">${fmtMoney(row.rate)}</td>
+          <td class="num">${fmtMoney(row.amount)}</td>
+          <td>${status}</td>
+          <td></td>`;
+      } else { // subscriptions
+        inner = `
+          <td>${row.logged_at}</td>
+          <td>${escHtml(row.contract)}</td>
+          <td>${escHtml(row.product)}</td>
+          <td>${row.start} → ${row.end}</td>
+          <td class="num">${row.months}</td>
+          <td class="num">${fmtMoney(row.mrr)}</td>
+          <td class="num">${fmtMoney(row.amount)}</td>
+          <td>${status}</td>
+          <td></td>`;
+      }
+      tr.innerHTML = inner;
+      const lastCell = tr.lastElementChild;
+      const btn = document.createElement("button");
+      btn.className = "danger";
+      btn.textContent = row.status === "ok" ? "Delete" : "Remove";
+      btn.addEventListener("click", () => {
+        if (row.status === "ok") deleteRemote(form, row);
+        else { rows.splice(rows.indexOf(row), 1); renderLedger(form); }
+      });
+      lastCell.appendChild(btn);
+      tbody.appendChild(tr);
+
+      if (row.status === "ok") {
+        totalQ += row.qty;
+        totalA += row.amount;
+        totalC++;
+      }
+    }
+    document.querySelector(`[data-total-qty="${form}"]`).textContent = form === "subscriptions"
+      ? fmtMoney(totalQ)
+      : totalQ.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.querySelector(`[data-total-amt="${form}"]`).textContent = fmtMoney(totalA);
+    document.querySelector(`[data-total-cnt="${form}"]`).textContent = String(totalC);
+  }
+
+  async function deleteRemote(form, row) {
+    let path;
+    if (form === "milestones") path = `/rr/api/v1/contracts/${row.contract_id}/milestones/${row.remote_id}`;
+    else if (form === "subscriptions") path = `/rr/api/v1/contracts/${row.contract_id}/subscriptions/${row.remote_id}`;
+    else path = `/rr/api/v1/contracts/${row.contract_id}/usage/${row.remote_id}`;
+    if (!(await window.ledgerConfirm(`Delete record #${row.remote_id} from Campfire?`, "Delete"))) return;
+    try {
+      const resp = await fetch(API_BASE + path, {
+        method: "DELETE",
+        headers: { "Authorization": "Token " + token() }
+      });
+      if (resp.ok || resp.status === 204) {
+        const i = ledgers[form].indexOf(row);
+        if (i >= 0) ledgers[form].splice(i, 1);
+        renderLedger(form);
+        showMsg(form, "ok", `Deleted #${row.remote_id}.`);
+      } else {
+        const t = await resp.text();
+        showMsg(form, "err", `Delete failed (${resp.status}): ${t}`);
+      }
+    } catch (e) {
+      showMsg(form, "err", `Delete error: ${e.message}`);
+    }
+  }
+
+  // --- Submit handlers
+  async function submitForm(form) {
+    const msg = (k, t) => showMsg(form, k, t);
+    msg("info", "Submitting…");
+    if (!token()) return msg("err", "API token is required.");
+
+    const contract = resolveContract(getField(form, "contract").value);
+    if (!contract) return msg("err", "Pick a valid contract from the dropdown.");
+
+    const product = resolveProduct(getField(form, "product").value);
+    if (!product) return msg("err", "Pick a valid product from the dropdown.");
+
+    if (form === "subscriptions") return submitSubscription(contract, product, msg);
+
+    const qty = parseFloat(getField(form, "qty").value);
+    const rate = parseFloat(getField(form, "rate").value);
+    if (!(qty > 0)) return msg("err", "Quantity must be greater than zero.");
+    if (!(rate >= 0)) return msg("err", "Rate must be a non-negative number.");
+    const amount = +(qty * rate).toFixed(2);
+
+    let payload, path, ledgerRow;
+    const userDesc = (getField(form, "desc").value || "").trim();
+    const loggedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+    if (form === "hours") {
+      const start = getField(form, "startDate").value;
+      const end = getField(form, "endDate").value;
+      const employee = (getField(form, "employee").value || "").trim();
+      if (!employee) return msg("err", "Employee is required.");
+      if (!start || !end) return msg("err", "Start and end date are required.");
+      if (start > end) return msg("err", "Start date must be on or before end date.");
+      const description = userDesc ? `[${employee}] ${userDesc}` : `[${employee}] Professional services hours`;
+      payload = {
+        contract: contract.id, product: product.id, description,
+        start_date: start, end_date: end,
+        lines: [{ quantity: qty, rate, amount }]
+      };
+      path = `/rr/api/v1/contracts/${contract.id}/usage`;
+      ledgerRow = { logged_at: loggedAt, employee, contract: contract.label, product: product.label,
+                    start, end, qty, rate, amount, contract_id: contract.id, status: "pending", remote_id: null };
+    } else if (form === "usage") {
+      const start = getField(form, "startDate").value;
+      const end = getField(form, "endDate").value;
+      if (!start || !end) return msg("err", "Start and end date are required.");
+      if (start > end) return msg("err", "Start date must be on or before end date.");
+      payload = {
+        contract: contract.id, product: product.id,
+        description: userDesc || null,
+        start_date: start, end_date: end,
+        lines: [{ quantity: qty, rate, amount }]
+      };
+      path = `/rr/api/v1/contracts/${contract.id}/usage`;
+      ledgerRow = { logged_at: loggedAt, contract: contract.label, product: product.label,
+                    start, end, qty, rate, amount, contract_id: contract.id, status: "pending", remote_id: null };
+    } else { // milestones
+      const msDate = getField(form, "msDate").value;
+      if (!msDate) return msg("err", "Milestone date is required.");
+      let name = (getField(form, "name").value || "").trim();
+      if (!name) name = `${product.label.split(" · ")[0]} — ${msDate}`;
+      payload = {
+        contract: contract.id, product: product.id,
+        milestone_name: name, milestone_date: msDate,
+        amount, quantity: qty, rate,
+        description: userDesc || null
+      };
+      path = `/rr/api/v1/contracts/${contract.id}/milestones`;
+      ledgerRow = { logged_at: loggedAt, contract: contract.label, product: product.label,
+                    name, msDate, qty, rate, amount, contract_id: contract.id, status: "pending", remote_id: null };
+    }
+
+    try {
+      const resp = await fetch(API_BASE + path, {
+        method: "POST",
+        headers: { "Authorization": "Token " + token(), "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const text = await resp.text();
+      let body; try { body = JSON.parse(text); } catch { body = text; }
+      if (resp.ok) {
+        ledgerRow.status = "ok";
+        ledgerRow.remote_id = body && body.id;
+        ledgers[form].unshift(ledgerRow);
+        renderLedger(form);
+        msg("ok", `✓ Created #${ledgerRow.remote_id} on contract ${contract.id}.`);
+        // soft clear repetitive fields
+        getField(form, "qty").value = "";
+        getField(form, "desc").value = "";
+        document.querySelector(`[data-amount="${form}"]`).textContent = "$0.00";
+        return true;
+      } else {
+        ledgerRow.status = "fail";
+        ledgers[form].unshift(ledgerRow);
+        renderLedger(form);
+        msg("err", `✗ HTTP ${resp.status}\n\n${typeof body === "string" ? body : JSON.stringify(body, null, 2)}`);
+      }
+    } catch (e) {
+      ledgerRow.status = "fail";
+      ledgers[form].unshift(ledgerRow);
+      renderLedger(form);
+      msg("err", `Network error: ${e.message}\n\nCouldn\'t reach the Revenue Ledger server. Try again in a minute.`);
+    }
+  }
+
+  // --- Subscription submit (standard contract subscription)
+  async function submitSubscription(contract, product, msg) {
+    const start = getField("subscriptions", "startDate").value;
+    const end = getField("subscriptions", "endDate").value;
+    if (!start || !end) return msg("err", "Start and end date are required.");
+    if (start > end) return msg("err", "Start date must be on or before end date.");
+
+    const months = monthsBetween(start, end);
+    const total = parseFloat(getField("subscriptions", "total").value);
+    if (!(total > 0)) return msg("err", "Total contract value must be greater than zero.");
+
+    let mrr = parseFloat(getField("subscriptions", "mrr").value);
+    if (!(mrr > 0)) {
+      if (months > 0) mrr = round2(total / months);
+      else return msg("err", "Enter an MRR, or use a term of at least one full month.");
+    }
+    mrr = round2(mrr);
+    const totalVal = round2(total);
+
+    const payload = {
+      contract: contract.id,
+      product: product.id,
+      start_date: start,
+      end_date: end,
+      mrr: mrr.toFixed(2),
+      lines: [{ start_date: start, end_date: end, total_value: totalVal.toFixed(2), mrr: mrr.toFixed(2) }]
+    };
+    const notes = (getField("subscriptions", "desc").value || "").trim();
+    if (notes) payload.notes = notes;
+    const invoiceCalc = getField("subscriptions", "invoiceCalc").value;
+    if (invoiceCalc) payload.invoice_calculation = invoiceCalc;
+    const renewal = getField("subscriptions", "renewal").value;
+    if (renewal) payload.renewal_behavior = renewal;
+    const source = getField("subscriptions", "source").value;
+    if (source) payload.source = source;
+    const extId = (getField("subscriptions", "externalId").value || "").trim();
+    if (extId) payload.external_id = extId;
+    const qRaw = getField("subscriptions", "qty").value;
+    if (qRaw !== "" && parseFloat(qRaw) > 0) payload.quantity = parseFloat(qRaw);
+    const rRaw = getField("subscriptions", "rate").value;
+    if (rRaw !== "" && parseFloat(rRaw) >= 0) payload.rate = parseFloat(rRaw);
+
+    const path = `/rr/api/v1/contracts/${contract.id}/subscriptions`;
+    const loggedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const ledgerRow = { logged_at: loggedAt, contract: contract.label, product: product.label,
+                        start, end, months, mrr, amount: totalVal, qty: mrr,
+                        contract_id: contract.id, status: "pending", remote_id: null };
+    try {
+      const resp = await fetch(API_BASE + path, {
+        method: "POST",
+        headers: { "Authorization": "Token " + token(), "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const text = await resp.text();
+      let body; try { body = JSON.parse(text); } catch { body = text; }
+      if (resp.ok) {
+        ledgerRow.status = "ok";
+        ledgerRow.remote_id = body && body.id;
+        ledgers.subscriptions.unshift(ledgerRow);
+        renderLedger("subscriptions");
+        msg("ok", `✓ Created subscription #${ledgerRow.remote_id} on contract ${contract.id} (${months} mo · MRR ${fmtMoney(mrr)}).`);
+        getField("subscriptions", "total").value = "";
+        getField("subscriptions", "mrr").value = "";
+        getField("subscriptions", "desc").value = "";
+        getField("subscriptions", "externalId").value = "";
+        subMrrTouched = false;
+        document.querySelector('[data-amount="subscriptions"]').textContent = "Enter dates and total to see schedule.";
+      } else {
+        ledgerRow.status = "fail";
+        ledgers.subscriptions.unshift(ledgerRow);
+        renderLedger("subscriptions");
+        msg("err", `✗ HTTP ${resp.status}\n\n${typeof body === "string" ? body : JSON.stringify(body, null, 2)}`);
+      }
+    } catch (e) {
+      ledgerRow.status = "fail";
+      ledgers.subscriptions.unshift(ledgerRow);
+      renderLedger("subscriptions");
+      msg("err", `Network error: ${e.message}\n\nCouldn\'t reach the Revenue Ledger server. Try again in a minute.`);
+    }
+  }
+
+  window.__hoursLedger = { submitContract: () => submitForm("hours") };
+
+  document.querySelectorAll("[data-submit]").forEach(btn => {
+    btn.addEventListener("click", () => submitForm(btn.dataset.submit));
+  });
+
+  // Refresh data
+  $("#refreshBtn").addEventListener("click", loadData);
+
+  // Reload data when token changes (debounced)
+  let tokDebounce;
+  tokenEl.addEventListener("input", () => {
+    clearTimeout(tokDebounce);
+    tokDebounce = setTimeout(() => { if (token()) loadData(); }, 600);
+  });
+
+  // Initial load
+  loadData();
+
+  // Render empty ledgers
+  ["hours", "usage", "milestones", "subscriptions"].forEach(renderLedger);
+})();
+</script>
+
+<script>
+/* ===================== INVOICES & CREDIT MEMOS (A/R) ===================== */
+(function() {
+  "use strict";
+
+  const UPSTREAM = "https://api.meetcampfire.com";
+  const API_BASE = (location.protocol === "http:" || location.protocol === "https:") ? "" : UPSTREAM;
+  const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+  const round2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const money = (n, cur) => {
+    const v = (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (!cur || cur === "USD") ? "$" + v : v + " " + cur;
+  };
+  const isoLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = () => isoLocal(new Date());
+  const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return isoLocal(d); };
+  const nowTime = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+  const tokenEl = $("#apiToken");
+  const token = () => tokenEl.value.trim();
+
+  // ---------- API helpers
+  function sameOrigin(url) {
+    if (!url) return null;
+    if (url.startsWith(UPSTREAM)) return (API_BASE === "" ? "" : UPSTREAM) + url.slice(UPSTREAM.length);
+    if (!/^https?:/.test(url)) return API_BASE + url;
+    return url;
+  }
+
+  async function api(method, path, body, isForm) {
+    const headers = { "Authorization": "Token " + token() };
+    let payload;
+    if (body !== undefined) {
+      if (isForm) payload = body;
+      else { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+    }
+    const resp = await fetch(API_BASE + path, { method, headers, body: payload });
+    const text = await resp.text();
+    let data; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    return { ok: resp.ok, status: resp.status, data };
+  }
+
+  async function getAll(path) {
+    const out = [];
+    let url = API_BASE + path;
+    while (url) {
+      const resp = await fetch(url, { headers: { "Authorization": "Token " + token() } });
+      if (!resp.ok) throw new Error(`${path.split("?")[0]} → HTTP ${resp.status}`);
+      const body = await resp.json();
+      if (Array.isArray(body)) { out.push(...body); break; }
+      out.push(...(body.results || []));
+      url = sameOrigin(body.next);
+    }
+    return out;
+  }
+
+  const errText = r => `✗ HTTP ${r.status}\n\n${typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)}`;
+
+  // ---------- Reference data
+  const ar = { entities: [], customers: [], accounts: [], departments: [] };
+
+  // Header status indicator (next to the existing contracts/products status)
+  const statusRow = $(".status-row");
+  const arStatus = document.createElement("span");
+  arStatus.innerHTML = '<span id="dotAr" class="dot loading pulse"></span><span id="arStatus">Loading A/R data…</span>';
+  statusRow.insertBefore(arStatus, $("#refreshBtn"));
+  function setArStatus(state, text) {
+    const dot = $("#dotAr");
+    dot.className = "dot " + (state === "ok" ? "ok" : state === "err" ? "err" : "loading pulse");
+    $("#arStatus").textContent = text;
+  }
+
+  async function loadArData() {
+    if (!token()) { setArStatus("err", "Connect to Campfire to load A/R data."); return; }
+    setArStatus("loading", "Loading A/R data…");
+    const [ents, custs, accts, depts] = await Promise.allSettled([
+      getAll("/coa/api/entity"),
+      getAll("/coa/api/vendor?vendor_type=customer&limit=500"),
+      getAll("/coa/api/account?limit=500"),
+      getAll("/coa/api/department?limit=500"),
+    ]);
+    const failures = [];
+    if (ents.status === "fulfilled") {
+      ar.entities = ents.value.filter(e => e.active !== false && !e.deleted_at)
+        .map(e => ({ id: e.id, name: e.name, currency: e.currency }))
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    } else failures.push(ents.reason.message);
+    if (custs.status === "fulfilled") {
+      ar.customers = custs.value.filter(c => !c.is_deleted)
+        .map(c => ({ id: c.id, name: c.name, terms: c.terms, email: c.email }))
+        .sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()));
+    } else failures.push(custs.reason.message);
+    if (accts.status === "fulfilled") {
+      ar.accounts = accts.value.filter(a => a.status !== "INACTIVE")
+        .map(a => ({ id: a.id, number: a.number, name: a.name, type: a.account_type }))
+        .sort((a, b) => String(a.number || "").localeCompare(String(b.number || ""), undefined, { numeric: true }));
+    } else failures.push(accts.reason.message);
+    if (depts.status === "fulfilled") {
+      ar.departments = depts.value.filter(d => d.active !== false)
+        .map(d => ({ id: d.id, name: d.display_name || d.name }))
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+    } else failures.push(depts.reason.message);
+
+    populateArLists();
+    const summary = `${ar.entities.length} entities · ${ar.customers.length} customers · ${ar.accounts.length} accounts`;
+    if (failures.length) setArStatus("err", summary + " · failed: " + failures.join("; "));
+    else setArStatus("ok", summary);
+  }
+
+  function populateArLists() {
+    ["invoices", "creditmemos"].forEach(form => {
+      const sel = field(form, "entity");
+      const cur = sel.value;
+      sel.innerHTML = '<option value="">Select entity…</option>' + ar.entities.map(e =>
+        `<option value="${e.id}" data-currency="${esc(e.currency || "")}">${esc(e.name)} (${esc(e.currency || "—")})</option>`).join("");
+      if (cur) sel.value = cur;
+      $$("select[data-l='department']", linesBody(form)).forEach(s => {
+        const v = s.value; s.innerHTML = deptOptions(); s.value = v;
+      });
+    });
+    $("#customerList").innerHTML = ar.customers.map(c =>
+      `<option value="${esc(c.name)} · #${c.id}" data-id="${c.id}"></option>`).join("");
+    $("#accountList").innerHTML = ar.accounts.map(a =>
+      `<option value="${esc([a.number, a.name].filter(Boolean).join(" - "))} · #${a.id}" data-id="${a.id}"></option>`).join("");
+  }
+
+  const deptOptions = () => '<option value="">—</option>' +
+    ar.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join("");
+
+  // Resolve a datalist input ("Name · #123", or a bare ID) to an integer ID
+  function resolveId(listId, value) {
+    value = (value || "").trim();
+    if (!value) return null;
+    const list = document.getElementById(listId);
+    for (const opt of list.options) if (opt.value === value) return { id: parseInt(opt.dataset.id, 10), label: value.split(" · #")[0], opt };
+    if (/^\d+$/.test(value)) return { id: parseInt(value, 10), label: "#" + value, opt: null };
+    const m = value.match(/#(\d+)\s*$/);
+    if (m) return { id: parseInt(m[1], 10), label: value.split(" · #")[0], opt: null };
+    return null;
+  }
+
+  // ---------- Form helpers
+  const field = (form, name) => $(`[data-arform="${form}"][data-arfield="${name}"]`);
+  const linesBody = form => $(`[data-arlines="${form}"]`);
+  const panel = form => $("#panel-" + form);
+  const hint = (form, name) => $(`[data-arhint="${name}"]`, panel(form));
+  function msg(form, kind, text) {
+    const el = $(`[data-armsg="${form}"]`);
+    el.innerHTML = "";
+    if (!kind) return;
+    const div = document.createElement("div");
+    div.className = "msg " + kind;
+    div.textContent = text;
+    el.appendChild(div);
+  }
+
+  function addLine(form) {
+    const tr = document.createElement("tr");
+    if (form === "invoices") {
+      tr.innerHTML = `
+        <td><input type="text" data-l="product" list="productList" placeholder="Product…" autocomplete="off" /></td>
+        <td><input type="text" data-l="description" /></td>
+        <td><input type="date" data-l="service_date" /></td>
+        <td><input type="number" data-l="quantity" step="any" value="1" /></td>
+        <td><input type="number" data-l="rate" step="any" placeholder="0.00" /></td>
+        <td class="num" data-l="amount">$0.00</td>
+        <td><select data-l="department">${deptOptions()}</select></td>
+        <td><button class="danger" type="button" title="Remove line">✕</button></td>`;
+      const prod = $("[data-l='product']", tr);
+      prod.addEventListener("change", () => {
+        const opt = resolveId("productList", prod.value);
+        if (!opt || !opt.opt) return;
+        const rate = $("[data-l='rate']", tr), desc = $("[data-l='description']", tr);
+        if (!rate.value && opt.opt.dataset.price) rate.value = opt.opt.dataset.price;
+        if (!desc.value) desc.value = opt.label;
+        recalc(form);
+      });
+    } else {
+      tr.innerHTML = `
+        <td><input type="text" data-l="account" list="accountList" placeholder="Account…" autocomplete="off" /></td>
+        <td><input type="text" data-l="product" list="productList" placeholder="Product…" autocomplete="off" /></td>
+        <td><input type="text" data-l="description" /></td>
+        <td><input type="number" data-l="amount" step="any" placeholder="0.00" /></td>
+        <td><select data-l="department">${deptOptions()}</select></td>
+        <td><button class="danger" type="button" title="Remove line">✕</button></td>`;
+    }
+    $$("input", tr).forEach(i => i.addEventListener("input", () => recalc(form)));
+    $("button.danger", tr).addEventListener("click", () => {
+      tr.remove();
+      if (!linesBody(form).children.length) addLine(form);
+      recalc(form);
+    });
+    linesBody(form).appendChild(tr);
+    recalc(form);
+  }
+
+  function currencyOf(form) { return (field(form, "currency").value || "").trim().toUpperCase(); }
+
+  function recalc(form) {
+    let total = 0;
+    $$("tr", linesBody(form)).forEach(tr => {
+      if (form === "invoices") {
+        const q = parseFloat($("[data-l='quantity']", tr).value) || 0;
+        const r = parseFloat($("[data-l='rate']", tr).value) || 0;
+        const amt = round2(q * r);
+        $("[data-l='amount']", tr).textContent = money(amt, currencyOf(form));
+        total += amt;
+      } else {
+        total += parseFloat($("[data-l='amount']", tr).value) || 0;
+      }
+    });
+    $(`[data-artotal="${form}"]`).textContent = money(round2(total), currencyOf(form));
+  }
+
+  // Collect + validate line items. Returns { lines } or { error }.
+  function collectLines(form) {
+    const lines = [];
+    const rows = $$("tr", linesBody(form));
+    for (let i = 0; i < rows.length; i++) {
+      const tr = rows[i], n = i + 1;
+      const v = k => { const el = $(`[data-l='${k}']`, tr); return el ? (el.value || "").trim() : ""; };
+      const productRaw = v("product"), desc = v("description"), dept = v("department");
+      if (form === "invoices") {
+        const qRaw = v("quantity"), rRaw = v("rate");
+        if (!productRaw && !desc && !rRaw) continue; // blank row
+        const line = {};
+        if (productRaw) {
+          const p = resolveId("productList", productRaw);
+          if (!p) return { error: `Line ${n}: product "${productRaw}" isn't recognized. Pick it from the dropdown.` };
+          line.product = p.id;
+        }
+        const q = parseFloat(qRaw), r = parseFloat(rRaw);
+        if (!isFinite(q) || q === 0) return { error: `Line ${n}: quantity must be a non-zero number.` };
+        if (!isFinite(r)) return { error: `Line ${n}: rate is required.` };
+        if (!line.product && !desc) return { error: `Line ${n}: add a product or a description.` };
+        line.quantity = q;
+        line.rate = r;
+        line.amount = round2(q * r);
+        if (desc) line.description = desc;
+        if (v("service_date")) line.service_date = v("service_date");
+        if (dept) line.department = parseInt(dept, 10);
+        lines.push(line);
+      } else {
+        const acctRaw = v("account"), amtRaw = v("amount");
+        if (!acctRaw && !productRaw && !desc && !amtRaw) continue; // blank row
+        const a = resolveId("accountList", acctRaw);
+        if (!a) return { error: `Line ${n}: pick a valid account from the dropdown.` };
+        const amt = parseFloat(amtRaw);
+        if (!isFinite(amt) || amt <= 0) return { error: `Line ${n}: amount must be greater than zero.` };
+        const line = { account: a.id, amount: round2(amt) };
+        if (productRaw) {
+          const p = resolveId("productList", productRaw);
+          if (!p) return { error: `Line ${n}: product "${productRaw}" isn't recognized. Pick it from the dropdown.` };
+          line.product = p.id;
+        }
+        if (desc) line.description = desc;
+        if (dept) line.department = parseInt(dept, 10);
+        lines.push(line);
+      }
+    }
+    if (!lines.length) return { error: "Add at least one line item." };
+    return { lines };
+  }
+
+  // ---------- Header wiring
+  function dueFromTerms() {
+    const terms = field("invoices", "terms").value;
+    const d = field("invoices", "invoiceDate").value;
+    if (!d || !terms || terms === "custom") return;
+    field("invoices", "dueDate").value = terms === "due_on_receipt" ? d : addDays(d, parseInt(terms.replace("net_", ""), 10));
+  }
+
+  ["invoices", "creditmemos"].forEach(form => {
+    const ent = field(form, "entity");
+    ent.addEventListener("change", () => {
+      const opt = ent.selectedOptions[0];
+      const cur = opt && opt.dataset.currency;
+      if (cur) field(form, "currency").value = cur;
+      hint(form, "entity").textContent = ent.value ? `Entity ID: ${ent.value}` : "";
+      recalc(form);
+    });
+    field(form, "currency").addEventListener("input", () => recalc(form));
+
+    const cust = field(form, "customer");
+    cust.addEventListener("change", () => {
+      const c = resolveId("customerList", cust.value);
+      const rec = c && ar.customers.find(x => x.id === c.id);
+      hint(form, "customer").textContent = c ? `Customer ID: ${c.id}` + (rec && rec.email ? ` · ${rec.email}` : "") : (cust.value ? "Not recognized" : "");
+      if (form === "invoices" && rec && rec.terms && !field(form, "terms").value) {
+        field(form, "terms").value = rec.terms;
+        dueFromTerms();
+      }
+    });
+
+    $(`[data-araddline="${form}"]`).addEventListener("click", () => addLine(form));
+    $(`[data-arsubmit="${form}"]`).addEventListener("click", () => submit(form));
+    $(`[data-arclear="${form}"]`).addEventListener("click", () => clearForm(form, true));
+  });
+
+  field("invoices", "terms").addEventListener("change", dueFromTerms);
+  field("invoices", "invoiceDate").addEventListener("change", dueFromTerms);
+
+  field("creditmemos", "creditAccount").addEventListener("change", () => {
+    const el = field("creditmemos", "creditAccount");
+    const a = resolveId("accountList", el.value);
+    hint("creditmemos", "creditAccount").textContent = a ? `Account ID: ${a.id}` : (el.value ? "Not recognized" : "");
+  });
+  field("creditmemos", "contract").addEventListener("change", () => {
+    const el = field("creditmemos", "contract");
+    const c = resolveId("contractList", el.value);
+    hint("creditmemos", "contract").textContent = c ? `Contract ID: ${c.id}` : (el.value ? "Not recognized" : "");
+  });
+
+  function clearForm(form, full) {
+    const keep = full ? [] : ["entity", "customer", "currency", "invoiceDate", "terms", "dueDate", "memoDate", "creditAccount"];
+    $$(`[data-arform="${form}"]`).forEach(el => {
+      if (keep.includes(el.dataset.arfield)) return;
+      el.value = "";
+    });
+    $$("[data-arhint]", panel(form)).forEach(h => { if (!keep.includes(h.dataset.arhint)) h.textContent = ""; });
+    if (full) {
+      if (form === "invoices") field(form, "invoiceDate").value = today();
+      else field(form, "memoDate").value = today();
+      msg(form, null);
+    }
+    linesBody(form).innerHTML = "";
+    addLine(form);
+  }
+
+  // ---------- Ledgers
+  const ledgers = { invoices: [], creditmemos: [] };
+
+  function statusPill(s) {
+    const st = (s || "created").toLowerCase();
+    const cls = st === "voided" ? "err" : (st === "draft" ? "muted" : "ok");
+    return `<span class="pill ${cls}">${esc(st)}</span>`;
+  }
+
+  function renderLedger(form) {
+    const tbody = $(`[data-arledger="${form}"]`);
+    const rows = ledgers[form];
+    $(`[data-arempty="${form}"]`).style.display = rows.length ? "none" : "block";
+    tbody.innerHTML = "";
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+      const label = row.number ? `${esc(row.number)} <span class="hint">#${row.id}</span>` : `#${row.id}`;
+      tr.innerHTML = `
+        <td>${row.logged}</td>
+        <td>${label}</td>
+        <td>${esc(row.customer)}</td>
+        <td>${esc(row.entity)}</td>
+        <td>${row.date}</td>
+        ${form === "invoices" ? `<td>${row.due}</td>` : ""}
+        <td class="num">${money(row.total, row.currency)}</td>
+        <td>${statusPill(row.status)}</td>
+        <td>${esc(row.attachment || "—")}</td>
+        <td><div class="row-actions"></div></td>`;
+      const actions = $(".row-actions", tr);
+      const attachBtn = document.createElement("button");
+      attachBtn.className = "link"; attachBtn.type = "button"; attachBtn.textContent = "Attach";
+      attachBtn.addEventListener("click", () => attachLater(form, row));
+      actions.appendChild(attachBtn);
+      if ((row.status || "").toLowerCase() !== "voided") {
+        const voidBtn = document.createElement("button");
+        voidBtn.className = "danger"; voidBtn.type = "button"; voidBtn.textContent = "Void";
+        voidBtn.addEventListener("click", () => voidRemote(form, row));
+        actions.appendChild(voidBtn);
+      }
+      tbody.appendChild(tr);
+    });
+  }
+
+  const MODEL = { invoices: "invoice", creditmemos: "credit_memo" };
+  const NOUN = { invoices: "invoice", creditmemos: "credit memo" };
+
+  async function uploadFile(form, id, file) {
+    if (file.size > MAX_FILE_BYTES) return { ok: false, status: 0, data: "File is larger than 100MB." };
+    const fd = new FormData();
+    fd.append("file", file, file.name);
+    fd.append("model", MODEL[form]);
+    fd.append("object_id", String(id));
+    const q = `?model=${encodeURIComponent(MODEL[form])}&object_id=${encodeURIComponent(id)}`;
+    return api("POST", "/ca/api/file/upload" + q, fd, true);
+  }
+
+  function attachLater(form, row) {
+    const picker = $("#arAttachLater");
+    picker.value = "";
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      if (!file) return;
+      msg(form, "info", `Uploading ${file.name} to ${NOUN[form]} #${row.id}…`);
+      try {
+        const r = await uploadFile(form, row.id, file);
+        if (r.ok) { row.attachment = file.name; msg(form, "ok", `✓ Attached ${file.name} to ${NOUN[form]} #${row.id}.`); }
+        else { row.attachment = "Upload failed"; msg(form, "err", `Attachment upload failed.\n\n${errText(r)}`); }
+      } catch (e) {
+        msg(form, "err", `Attachment upload error: ${e.message}`);
+      }
+      renderLedger(form);
+    };
+    picker.click();
+  }
+
+  async function voidRemote(form, row) {
+    const voidDate = today();
+    if (!(await window.ledgerConfirm(`Void ${NOUN[form]} #${row.id} with a void date of ${voidDate}?\n\nCampfire posts a reversing journal entry.`, "Void"))) return;
+    const path = form === "invoices"
+      ? `/coa/api/v1/invoice/${row.id}/void/`
+      : `/coa/api/v1/credit-memo/${row.id}/void/`;
+    try {
+      const r = await api("POST", path, { void_date: voidDate });
+      if (r.ok) {
+        row.status = (r.data && (r.data.status || r.data.application_status)) || "voided";
+        renderLedger(form);
+        msg(form, "ok", `✓ Voided ${NOUN[form]} #${row.id}.`);
+      } else {
+        msg(form, "err", `Void failed.\n\n${errText(r)}`);
+      }
+    } catch (e) {
+      msg(form, "err", `Void error: ${e.message}`);
+    }
+  }
+
+  // ---------- Submit
+  async function submit(form) {
+    const btn = $(`[data-arsubmit="${form}"]`);
+    if (!token()) return msg(form, "err", "API token is required.");
+
+    const entityId = parseInt(field(form, "entity").value, 10);
+    if (!entityId) return msg(form, "err", "Select an entity.");
+    const entityName = (field(form, "entity").selectedOptions[0] || {}).textContent || "#" + entityId;
+    const cust = resolveId("customerList", field(form, "customer").value);
+    if (!cust) return msg(form, "err", "Pick a valid customer from the dropdown.");
+    const currency = currencyOf(form);
+    if (!/^[A-Z]{3}$/.test(currency)) return msg(form, "err", "Currency must be a 3-letter code (e.g. USD).");
+
+    const collected = collectLines(form);
+    if (collected.error) return msg(form, "err", collected.error);
+    const lines = collected.lines;
+
+    let payload, path, date, due;
+    if (form === "invoices") {
+      date = field(form, "invoiceDate").value;
+      due = field(form, "dueDate").value;
+      if (!date) return msg(form, "err", "Invoice date is required.");
+      if (!due) return msg(form, "err", "Due date is required (or pick terms to set it).");
+      if (due < date) return msg(form, "err", "Due date can't be before the invoice date.");
+      const ps = field(form, "periodStart").value, pe = field(form, "periodEnd").value;
+      if (ps && pe && pe < ps) return msg(form, "err", "Period end can't be before period start.");
+      payload = { entity: entityId, client: cust.id, invoice_date: date, due_date: due, currency, lines };
+      const opt = (k, key) => { const v = (field(form, k).value || "").trim(); if (v) payload[key] = v; };
+      opt("terms", "terms");
+      opt("invoiceNumber", "invoice_number");
+      opt("poNumber", "purchase_order_number");
+      opt("message", "message_on_invoice");
+      if (ps) payload.period_start = ps;
+      if (pe) payload.period_end = pe;
+      path = "/coa/api/v1/invoice/";
+    } else {
+      date = field(form, "memoDate").value;
+      if (!date) return msg(form, "err", "Credit memo date is required.");
+      payload = { entity: entityId, client: cust.id, credit_memo_date: date, currency, lines };
+      const ref = (field(form, "refNumber").value || "").trim();
+      if (ref) payload.ref_number = ref;
+      const m = (field(form, "message").value || "").trim();
+      if (m) payload.message_on_credit_memo = m;
+      const caRaw = field(form, "creditAccount").value;
+      if (caRaw.trim()) {
+        const ca = resolveId("accountList", caRaw);
+        if (!ca) return msg(form, "err", "Credit account isn't recognized. Pick it from the dropdown or leave it blank.");
+        payload.credit_account = ca.id;
+      }
+      const rcRaw = field(form, "contract").value;
+      if (rcRaw.trim()) {
+        const rc = resolveId("contractList", rcRaw);
+        if (!rc) return msg(form, "err", "Revenue contract isn't recognized. Pick it from the dropdown or leave it blank.");
+        payload.revenue_contract = rc.id;
+      }
+      path = "/coa/api/v1/credit-memo";
+    }
+
+    const file = field(form, "file").files[0];
+    if (file && file.size > MAX_FILE_BYTES) return msg(form, "err", "Attachment is larger than 100MB.");
+
+    btn.disabled = true;
+    msg(form, "info", `Creating ${NOUN[form]}…`);
+    try {
+      const r = await api("POST", path, payload);
+      if (!r.ok) { msg(form, "err", errText(r) + "\n\nPayload sent:\n" + JSON.stringify(payload, null, 2)); return; }
+      const body = r.data || {};
+      const computedTotal = round2(lines.reduce((s, l) => s + l.amount, 0));
+      const row = {
+        logged: nowTime(),
+        id: body.id,
+        number: form === "invoices" ? body.invoice_number : body.credit_memo_number,
+        customer: body.client_name || ((ar.customers.find(c => c.id === cust.id) || {}).name) || cust.label,
+        entity: body.entity_name || entityName.replace(/\s*\([A-Z—]{1,3}\)$/, ""),
+        date, due,
+        total: body.total_amount != null ? body.total_amount : computedTotal,
+        currency: body.currency || currency,
+        status: form === "invoices" ? (body.status || body.payment_status) : (body.application_status || "open"),
+        attachment: null,
+      };
+      ledgers[form].unshift(row);
+      let note = "";
+      if (file) {
+        msg(form, "info", `Created ${NOUN[form]} #${row.id}. Uploading ${file.name}…`);
+        try {
+          const up = await uploadFile(form, row.id, file);
+          if (up.ok) { row.attachment = file.name; note = ` Attached ${file.name}.`; }
+          else { row.attachment = "Upload failed"; note = `\n\nThe ${NOUN[form]} was created, but the attachment upload failed. Use "Attach" in the ledger to retry.\n${errText(up)}`; }
+        } catch (e) {
+          row.attachment = "Upload failed";
+          note = `\n\nThe ${NOUN[form]} was created, but the attachment upload errored: ${e.message}`;
+        }
+      }
+      renderLedger(form);
+      msg(form, row.attachment === "Upload failed" ? "err" : "ok",
+        `✓ Created ${NOUN[form]} #${row.id}${row.number ? " (" + row.number + ")" : ""} · ${money(row.total, row.currency)}.${note}`);
+      clearForm(form, false);
+      recalc(form);
+    } catch (e) {
+      msg(form, "err", `Network error: ${e.message}\n\nCouldn\'t reach the Revenue Ledger server. Try again in a minute.`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------- Init
+  field("invoices", "invoiceDate").value = today();
+  field("creditmemos", "memoDate").value = today();
+  addLine("invoices");
+  addLine("creditmemos");
+  renderLedger("invoices");
+  renderLedger("creditmemos");
+
+  $("#refreshBtn").addEventListener("click", loadArData);
+  let deb;
+  tokenEl.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { if (token()) loadArData(); }, 600); });
+  loadArData();
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  // Hosted edition. Each person's Campfire connection is an encrypted session
+  // that only this server can open; it lives in this browser's storage for this
+  // site and is sent as "Authorization: Token <session>" on every proxied call.
+  const KEY = "revenueLedger.session";
+  let mem = "";
+  const store = {
+    get() { try { return localStorage.getItem(KEY) || mem; } catch (e) { return mem; } },
+    set(v) { mem = v || ""; try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch (e) {} },
+  };
+  const tokenEl = document.getElementById("apiToken");
+  const dot = document.getElementById("dotConn");
+  const statusEl = document.getElementById("connStatus");
+  const connectBtn = document.getElementById("connectBtn");
+  const disconnectBtn = document.getElementById("disconnectBtn");
+  let wasConnected = null, pollTimer = null;
+
+  // The server re-seals the session whenever it refreshes the Campfire token.
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const resp = await origFetch(input, init);
+    const next = resp.headers.get("X-Ledger-Session");
+    if (next) { store.set(next); if (tokenEl.value) tokenEl.value = next; }
+    if (resp.status === 401 && tokenEl.value) {
+      resp.clone().json().then(d => {
+        if (d && d.error === "not_connected") { store.set(""); apply(false, { reason: d.detail }); }
+      }).catch(() => {});
+    }
+    return resp;
+  };
+
+  function setDot(state) { dot.className = "dot " + (state === "ok" ? "ok" : state === "err" ? "err" : "loading pulse"); }
+
+  function apply(connected, info) {
+    connectBtn.style.display = connected ? "none" : "";
+    disconnectBtn.style.display = connected ? "" : "none";
+    if (connected) {
+      setDot("ok");
+      statusEl.textContent = "Connected to Campfire";
+    } else {
+      setDot("err");
+      statusEl.textContent = (info && info.reason) || "Not connected. Click Connect to Campfire to sign in.";
+    }
+    if (connected !== wasConnected) {
+      wasConnected = connected;
+      tokenEl.value = connected ? store.get() : "";
+      tokenEl.dispatchEvent(new Event("input"));  // the ledger scripts reload their data on this
+    }
+  }
+
+  async function check() {
+    const s = store.get();
+    if (!s) { apply(false); return false; }
+    try {
+      const r = await origFetch("/oauth/status", { cache: "no-store", headers: { "Authorization": "Token " + s } });
+      const next = r.headers.get("X-Ledger-Session");
+      if (next) store.set(next);
+      const d = await r.json();
+      if (!d.connected) store.set("");
+      apply(!!d.connected, d);
+      return !!d.connected;
+    } catch (e) {
+      setDot("err");
+      statusEl.textContent = "Can't reach the Revenue Ledger server. Try again in a minute.";
+      return false;
+    }
+  }
+
+  async function poll(nonce) {
+    try {
+      const r = await origFetch("/oauth/result?nonce=" + encodeURIComponent(nonce), { cache: "no-store" });
+      if (r.status === 404) return "gone";
+      const d = await r.json();
+      if (d.session) { store.set(d.session); await check(); return "done"; }
+      if (d.error) { apply(false, { reason: d.error }); return "gone"; }
+    } catch (e) {}
+    return "wait";
+  }
+
+  connectBtn.addEventListener("click", async () => {
+    // Open the window during the click so pop-up blockers allow it, then point it at Campfire.
+    const w = window.open("/oauth/pending", "campfire-oauth", "width=620,height=760");
+    if (!w) {
+      statusEl.textContent = "Pop-up blocked. Allow pop-ups for this page, then click Connect again.";
+      return;
+    }
+    let start;
+    try {
+      const r = await origFetch("/oauth/start", { method: "POST" });
+      start = await r.json();
+      if (!r.ok || !start.url) throw new Error(start.error || "HTTP " + r.status);
+    } catch (e) {
+      w.close();
+      statusEl.textContent = "Couldn't start sign-in: " + e.message;
+      return;
+    }
+    w.location.href = start.url;
+    statusEl.textContent = "Waiting for Campfire sign-in…";
+    setDot("loading");
+    clearInterval(pollTimer);
+    let n = 0;
+    pollTimer = setInterval(async () => {
+      n++;
+      const res = await poll(start.nonce);
+      if (res !== "wait" || n > 150) {
+        clearInterval(pollTimer);
+        if (res === "wait" || res === "gone") check();
+      }
+    }, 2000);
+  });
+
+  disconnectBtn.addEventListener("click", () => { store.set(""); apply(false); });
+
+  // Deep link from Campfire's navigation: ?tab=hours|usage|milestones|subscriptions|invoices|creditmemos (&dest=project for project time)
+  const tab = new URLSearchParams(location.search).get("tab");
+  if (tab) {
+    const el = document.querySelector('.tab[data-tab="' + CSS.escape(tab) + '"]');
+    if (el) el.click();
+  }
+
+  check();
+  setInterval(check, 5 * 60 * 1000);
+})();
+</script>
+<script>
+/* ===================== PROJECT TIME (Project Accounting) =====================
+   Pushes hours from the Hours tab into Campfire's project accounting module
+   (/time/api). Flow per push:
+     1. resolve the employee -> time-tracking resource (created if missing)
+     2. optional bill rate (project + resource) and cost rate (resource)
+     3. one draft time entry per work day, then approve if Status = Approved
+   Approved time is locked in Campfire (no edit/delete; adjust in Campfire).
+============================================================================== */
+(function() {
+  "use strict";
+
+  const UPSTREAM = "https://api.meetcampfire.com";
+  const API_BASE = (location.protocol === "http:" || location.protocol === "https:") ? "" : UPSTREAM;
+  const APP_URL = "https://app.meetcampfire.com/v2/accounting/projects/";
+
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+  const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const money = (n, cur) => {
+    const v = (Number(n) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (!cur || cur === "USD") ? "$" + v : v + " " + cur;
+  };
+  const isoLocal = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const nowTime = () => new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  const tokenEl = $("#apiToken");
+  const token = () => tokenEl.value.trim();
+  const hf = name => $(`[data-form="hours"][data-field="${name}"]`);
+  const pf = name => $(`[data-pform="${name}"]`);
+
+  // ---------- API
+  function sameOrigin(url) {
+    if (!url) return null;
+    if (url.startsWith(UPSTREAM)) return API_BASE + url.slice(UPSTREAM.length);
+    if (!/^https?:/.test(url)) return API_BASE + url;
+    return url;
+  }
+  async function api(method, path, body) {
+    const headers = { "Authorization": "Token " + token() };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const resp = await fetch(API_BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const text = await resp.text();
+    let data; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    return { ok: resp.ok, status: resp.status, data };
+  }
+  async function getAll(path) {
+    const out = [];
+    let url = API_BASE + path;
+    while (url) {
+      const resp = await fetch(url, { headers: { "Authorization": "Token " + token() } });
+      if (!resp.ok) throw new Error(`${path.split("?")[0]} -> HTTP ${resp.status}`);
+      const body = await resp.json();
+      if (Array.isArray(body)) { out.push(...body); break; }
+      out.push(...(body.results || []));
+      url = sameOrigin(body.next);
+    }
+    return out;
+  }
+  function errOf(r) {
+    const d = r.data;
+    if (d && typeof d === "object") {
+      if (d.error) return String(d.error);
+      if (d.detail) return String(d.detail);
+      return Object.entries(d).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(" ") : (typeof v === "object" ? JSON.stringify(v) : v)}`).join("; ");
+    }
+    return `HTTP ${r.status}${d ? " " + String(d).slice(0, 300) : ""}`;
+  }
+
+  // ---------- Reference data
+  const pa = { projects: [], employees: [], resources: [], billRates: [], costRates: [] };
+
+  const statusRow = $(".status-row");
+  const pStatus = document.createElement("span");
+  pStatus.innerHTML = '<span id="dotProj" class="dot loading pulse"></span><span id="projStatus">Loading project data…</span>';
+  statusRow.insertBefore(pStatus, $("#refreshBtn"));
+  function setPStatus(state, text) {
+    $("#dotProj").className = "dot " + (state === "ok" ? "ok" : state === "err" ? "err" : "loading pulse");
+    $("#projStatus").textContent = text;
+  }
+
+  async function loadProjectData() {
+    if (!token()) { setPStatus("err", "Connect to Campfire to load project data."); return; }
+    setPStatus("loading", "Loading project data…");
+    const [projs, emps, res, brs, crs] = await Promise.allSettled([
+      getAll("/coa/api/project?limit=500"),
+      getAll("/coa/api/vendor?vendor_type=employee&limit=500"),
+      getAll("/time/api/resource?limit=1000"),
+      getAll("/time/api/bill-rate?limit=1000"),
+      getAll("/time/api/cost-rate?limit=1000"),
+    ]);
+    const fails = [];
+    if (projs.status === "fulfilled") {
+      pa.projects = projs.value.map(p => ({
+        id: p.id, number: p.project_number, name: p.name, status: p.status,
+        client: p.client, client_name: p.client_name, currency: p.currency,
+        start: p.start_date, end: p.end_date,
+      })).sort((a, b) => String(a.number || "").localeCompare(String(b.number || ""), undefined, { numeric: true }));
+    } else fails.push(projs.reason.message);
+    if (emps.status === "fulfilled") {
+      pa.employees = emps.value.filter(v => !v.is_deleted)
+        .map(v => ({ id: v.id, name: (v.name || "").trim() }))
+        .filter(v => v.name)
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    } else fails.push(emps.reason.message);
+    if (res.status === "fulfilled") pa.resources = res.value; else fails.push(res.reason.message);
+    if (brs.status === "fulfilled") pa.billRates = brs.value; else fails.push(brs.reason.message);
+    if (crs.status === "fulfilled") pa.costRates = crs.value; else fails.push(crs.reason.message);
+
+    $("#projectList").innerHTML = pa.projects.map(p =>
+      `<option value="${esc(projLabel(p))}" data-id="${p.id}"></option>`).join("");
+    mergeEmployeeList();
+    const summary = `${pa.projects.length} projects · ${pa.employees.length} employees · ${pa.resources.length} resources`;
+    if (fails.length) setPStatus("err", summary + " · failed: " + fails.join("; "));
+    else setPStatus("ok", summary);
+    refreshPreview();
+  }
+
+  const projLabel = p => `${p.number || "#" + p.id} — ${p.name}`;
+
+  // The Hours employee datalist is rebuilt by the contract loader; keep Campfire employees in it too.
+  const empList = $("#employeeList");
+  function mergeEmployeeList() {
+    const have = new Set(Array.from(empList.options).map(o => o.value.toLowerCase()));
+    const missing = pa.employees.filter(e => !have.has(e.name.toLowerCase()));
+    if (!missing.length) return;
+    missing.forEach(e => { const o = document.createElement("option"); o.value = e.name; empList.appendChild(o); });
+  }
+  new MutationObserver(() => mergeEmployeeList()).observe(empList, { childList: true });
+
+  function resolveProject(value) {
+    value = (value || "").trim();
+    if (!value) return null;
+    for (const opt of $("#projectList").options) {
+      if (opt.value === value) return pa.projects.find(p => p.id === parseInt(opt.dataset.id, 10)) || null;
+    }
+    const low = value.toLowerCase();
+    let p = pa.projects.find(x => (x.number || "").toLowerCase() === low || (x.name || "").toLowerCase() === low);
+    if (p) return p;
+    const m = value.match(/^#?(\d+)$/);
+    if (m) return pa.projects.find(x => x.id === parseInt(m[1], 10)) || null;
+    return null;
+  }
+  function resolveEmployee(name) {
+    const low = (name || "").trim().toLowerCase();
+    if (!low) return null;
+    return pa.employees.find(e => e.name.toLowerCase() === low) || null;
+  }
+  const resourceFor = vendorId => pa.resources.find(r => r.vendor === vendorId && r.active !== false)
+                                 || pa.resources.find(r => r.vendor === vendorId) || null;
+
+  // Most recent rate effective on or before `date`
+  function effective(list, date) {
+    return list.filter(r => r.effective_from && r.effective_from <= date)
+      .sort((a, b) => b.effective_from.localeCompare(a.effective_from))[0] || null;
+  }
+  const projBillRates = (projectId, resourceId) =>
+    pa.billRates.filter(r => r.project === projectId && r.resource === resourceId);
+  const resCostRates = resourceId => pa.costRates.filter(r => r.resource === resourceId);
+
+  // ---------- Work-day split
+  function workDays(start, end, mode) {
+    if (!start || !end) return [];
+    if (mode === "single" || start === end) return [end];
+    const out = [];
+    const d = new Date(start + "T00:00:00"), e = new Date(end + "T00:00:00");
+    while (d <= e) {
+      const dow = d.getDay();
+      if (mode === "every" || (dow !== 0 && dow !== 6)) out.push(isoLocal(d));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function splitHours(total, n) {
+    const cents = Math.round(total * 100);
+    const base = Math.floor(cents / n), extra = cents - base * n;
+    // spread the leftover cents one at a time from the first day
+    return Array.from({ length: n }, (_, i) => (base + (i < extra ? 1 : 0)) / 100);
+  }
+
+  // ---------- Destination switch
+  let dest = "contract";
+  try { dest = localStorage.getItem("ledger.hoursDest") || "contract"; } catch (e) {}
+  function setDest(d) {
+    dest = d;
+    try { localStorage.setItem("ledger.hoursDest", d); } catch (e) {}
+    $$("#hoursDest button").forEach(b => b.classList.toggle("on", b.dataset.destOpt === d));
+    $$('#panel-hours [data-dest="contract"]').forEach(el => el.classList.toggle("hide", d === "project"));
+    $$('#panel-hours [data-dest="project"]').forEach(el => el.classList.toggle("hide", d === "contract"));
+    const label = $("#hoursRateLabel"), hint = $("#hoursRateHint");
+    if (d === "project") {
+      label.innerHTML = 'Bill rate ($/hour) <span class="opt">(optional)</span>';
+      hint.textContent = "Blank = use the bill rate Campfire already has.";
+    } else if (d === "both") {
+      label.innerHTML = 'Rate ($/hour) <span class="req">*</span>';
+      hint.textContent = "Contract usage rate, and the project bill rate.";
+    } else {
+      label.innerHTML = 'Rate ($/hour) <span class="req">*</span>';
+      hint.textContent = "Auto-fills from product price when product is picked.";
+    }
+    $("#destHint").textContent = {
+      contract: "Hours post as usage on a revenue contract.",
+      project: "Hours post as time entries on a project (Project Accounting).",
+      both: "Contract usage first, then project time entries.",
+    }[d];
+    $("[data-hsubmit]").textContent = d === "contract" ? "Add to Ledger & Submit"
+      : d === "project" ? "Push Time to Project" : "Push to Contract & Project";
+    refreshPreview();
+  }
+  $$("#hoursDest button").forEach(b => b.addEventListener("click", () => setDest(b.dataset.destOpt)));
+
+  // ---------- Live preview / rate hints
+  function refreshPreview() {
+    const box = $("[data-pamount]");
+    const rHint = $('[data-phint="rates"]');
+    const projHint = $('[data-phint="project"]');
+    if (!box) return;
+    const p = resolveProject(pf("project").value);
+    projHint.textContent = p
+      ? `Project ID ${p.id} · ${p.client_name || "no customer"} · ${p.start || "—"} → ${p.end || "—"}${p.status !== "active" ? " · " + p.status.toUpperCase() : ""}`
+      : (pf("project").value.trim() ? "Not recognized. Pick it from the dropdown." : "");
+
+    const start = hf("startDate").value, end = hf("endDate").value;
+    const qty = parseFloat(hf("qty").value) || 0;
+    const days = workDays(start, end, pf("split").value);
+    if (!start || !end || start > end || !qty) {
+      box.textContent = "Enter dates and hours.";
+    } else if (!days.length) {
+      box.textContent = "No weekdays in range";
+    } else {
+      const hrs = splitHours(qty, days.length);
+      const max = Math.max(...hrs);
+      box.textContent = days.length === 1
+        ? `1 entry · ${hrs[0].toFixed(2)} h on ${days[0]}`
+        : `${days.length} entries · ${hrs[0].toFixed(2)}${max !== hrs[hrs.length - 1] || hrs[0] !== max ? "–" + max.toFixed(2) : ""} h/day`;
+      box.style.color = max > 24 ? "var(--danger)" : "";
+    }
+
+    const emp = resolveEmployee(hf("employee").value);
+    const parts = [];
+    if (hf("employee").value.trim() && !emp) parts.push(`"${hf("employee").value.trim()}" isn't a Campfire employee`);
+    else if (emp) {
+      const res = resourceFor(emp.id);
+      if (!res) parts.push(`${emp.name} becomes a time-tracking resource on push`);
+      else {
+        const date = days[0] || end || start;
+        const cur = (p && p.currency) || "USD";
+        if (p && date) {
+          const br = effective(projBillRates(p.id, res.id), date);
+          parts.push(br ? `Bill rate on this project: ${money(br.rate, br.currency || cur)}` : "No project bill rate for this person yet");
+        }
+        if (date) {
+          const cr = effective(resCostRates(res.id), date);
+          parts.push(cr ? `cost rate ${money(cr.rate, cr.currency || cur)}` : "no cost rate");
+        }
+      }
+    }
+    rHint.textContent = parts.join(" · ");
+  }
+  [hf("startDate"), hf("endDate"), hf("qty"), hf("employee"), pf("project"), pf("split")].forEach(el => {
+    el.addEventListener("input", refreshPreview);
+    el.addEventListener("change", refreshPreview);
+  });
+  pf("timeType").addEventListener("change", () => {
+    const t = pf("timeType").value;
+    if (t === "internal" || t === "time_off" || t === "holiday") pf("billable").value = "no";
+  });
+
+  // ---------- Messages
+  function pmsg(kind, text) {
+    const el = $("[data-pmsg]");
+    el.innerHTML = "";
+    if (!kind) return;
+    const div = document.createElement("div");
+    div.className = "msg " + kind;
+    div.textContent = text;
+    el.appendChild(div);
+  }
+
+  // ---------- Validate (no writes)
+  function snapshotAndValidate() {
+    const s = {
+      employee: (hf("employee").value || "").trim(),
+      start: hf("startDate").value, end: hf("endDate").value,
+      qty: parseFloat(hf("qty").value),
+      rateRaw: (hf("rate").value || "").trim(),
+      desc: (hf("desc").value || "").trim(),
+      split: pf("split").value, status: pf("status").value,
+      billable: pf("billable").value === "yes", timeType: pf("timeType").value,
+      costRaw: (pf("cost").value || "").trim(),
+    };
+    if (!token()) return { error: "Connect to Campfire first." };
+    if (!pa.projects.length && !pa.employees.length) return { error: "Project data hasn't loaded. Click Refresh data." };
+    s.project = resolveProject(pf("project").value);
+    if (!s.project) return { error: "Pick a valid project from the dropdown." };
+    if (s.project.status !== "active") return { error: `${projLabel(s.project)} is ${s.project.status}. Time can only go on an active project.` };
+    if (!s.employee) return { error: "Employee is required." };
+    s.emp = resolveEmployee(s.employee);
+    if (!s.emp) return { error: `"${s.employee}" isn't an employee in Campfire. Pick a name from the list, or add them as an employee in Campfire first.` };
+    if (!s.start || !s.end) return { error: "Start and end date are required." };
+    if (s.start > s.end) return { error: "Start date must be on or before end date." };
+    if (!(s.qty > 0)) return { error: "Hours must be greater than zero." };
+    s.days = workDays(s.start, s.end, s.split);
+    if (!s.days.length) return { error: "There are no weekdays in that range. Set Split to Every day or Single entry." };
+    s.hours = splitHours(s.qty, s.days.length);
+    if (s.hours.some(h => h <= 0)) return { error: `${s.qty} hours across ${s.days.length} days leaves a day with zero hours. Use fewer days or more hours.` };
+    const over = s.hours.findIndex(h => h > 24);
+    if (over >= 0) return { error: `${s.hours[over].toFixed(2)} h on ${s.days[over]} is more than 24. Campfire allows up to 24 hours per entry; widen the date range or split across every day.` };
+    const outside = s.days.find(d => (s.project.start && d < s.project.start) || (s.project.end && d > s.project.end));
+    if (outside) return { error: `${outside} is outside the project dates (${s.project.start || "—"} → ${s.project.end || "—"}).` };
+    s.rate = s.rateRaw === "" ? null : parseFloat(s.rateRaw);
+    if (s.rate != null && !(s.rate >= 0)) return { error: "Bill rate must be a non-negative number." };
+    s.cost = s.costRaw === "" ? null : parseFloat(s.costRaw);
+    if (s.cost != null && !(s.cost >= 0)) return { error: "Cost rate must be a non-negative number." };
+    s.currency = s.project.currency || "USD";
+    return { snap: s };
+  }
+
+  // ---------- Writes
+  async function ensureResource(emp) {
+    const existing = resourceFor(emp.id);
+    if (existing) return { resource: existing, created: false };
+    const r = await api("POST", "/time/api/resource", { vendor: emp.id, active: true });
+    if (!r.ok) throw new Error(`Couldn't make ${emp.name} a time-tracking resource: ${errOf(r)}`);
+    pa.resources.push(r.data);
+    return { resource: r.data, created: true };
+  }
+
+  // Create/update a rate so `rate` is in effect on `date`. kind: "bill" | "cost"
+  async function ensureRate(kind, { project, resource, rate, currency, date }) {
+    const path = kind === "bill" ? "/time/api/bill-rate" : "/time/api/cost-rate";
+    const store = kind === "bill" ? pa.billRates : pa.costRates;
+    const scope = kind === "bill"
+      ? store.filter(r => r.project === project.id && r.resource === resource.id)
+      : store.filter(r => r.resource === resource.id);
+    const cur = effective(scope, date);
+    if (cur && Math.abs(Number(cur.rate) - rate) < 0.005) return { action: "kept", rate: cur };
+    const sameDay = scope.find(r => r.effective_from === date);
+    let r;
+    if (sameDay) {
+      r = await api("PATCH", `${path}/${sameDay.id}`, { rate: rate.toFixed(2) });
+    } else {
+      const body = { resource: resource.id, rate: rate.toFixed(2), currency, effective_from: date };
+      if (kind === "bill") body.project = project.id;
+      r = await api("POST", path, body);
+    }
+    if (!r.ok) throw new Error(`Couldn't set the ${kind} rate: ${errOf(r)}`);
+    if (sameDay) Object.assign(sameDay, r.data || { rate });
+    else store.push(r.data);
+    return { action: sameDay ? "updated" : "created", rate: r.data };
+  }
+
+  const ledger = [];
+
+  async function pushProject(s) {
+    const notes = [];
+    pmsg("info", "Checking resource and rates…");
+    const { resource, created } = await ensureResource(s.emp);
+    if (created) notes.push(`Added ${s.emp.name} as a time-tracking resource.`);
+
+    const firstDay = s.days[0];
+    if (s.billable && s.rate != null && s.rate > 0) {
+      const br = await ensureRate("bill", { project: s.project, resource, rate: s.rate, currency: s.currency, date: firstDay });
+      if (br.action !== "kept") notes.push(`Bill rate ${money(s.rate, s.currency)} ${br.action} for ${s.emp.name} on ${s.project.number}, effective ${firstDay}.`);
+    }
+    if (s.cost != null && s.cost > 0) {
+      const cr = await ensureRate("cost", { resource, rate: s.cost, currency: s.currency, date: firstDay });
+      if (cr.action !== "kept") notes.push(`Cost rate ${money(s.cost, s.currency)} ${cr.action} for ${s.emp.name}, effective ${firstDay}.`);
+    }
+
+    const batch = "LEDGER-" + Date.now().toString(36).toUpperCase();
+    const note = s.desc || "Professional services";
+    const row = {
+      logged: nowTime(), employee: s.emp.name, project: s.project, start: s.days[0], end: s.days[s.days.length - 1],
+      currency: s.currency, entries: [], batch,
+    };
+    ledger.unshift(row);
+
+    for (let i = 0; i < s.days.length; i++) {
+      pmsg("info", `Creating entry ${i + 1} of ${s.days.length}…`);
+      const body = {
+        resource: resource.id, project: s.project.id, date: s.days[i], hours: s.hours[i].toFixed(2),
+        time_type: s.timeType, billable: s.billable, status: "draft", note,
+        external_id: `${batch}-${i + 1}`,
+      };
+      const r = await api("POST", "/time/api/entry", body);
+      if (r.ok) row.entries.push(entryFrom(r.data));
+      else row.entries.push({ id: null, date: s.days[i], hours: s.hours[i], status: "failed", error: errOf(r) });
+      render();
+    }
+
+    if (s.status === "approved") await approve(row, true);
+    render();
+
+    const made = row.entries.filter(e => e.id);
+    const failed = row.entries.filter(e => !e.id);
+    const appr = made.filter(e => e.status === "approved");
+    const drafts = made.filter(e => e.status === "draft");
+    const billVal = r2(appr.reduce((t, e) => t + (e.amount_bill || 0), 0));
+    const lines = [];
+    lines.push(`✓ ${made.length} time ${made.length === 1 ? "entry" : "entries"} (${r2(made.reduce((t, e) => t + e.hours, 0)).toFixed(2)} h) on ${projLabel(s.project)} for ${s.emp.name}.`);
+    if (s.status === "approved") lines.push(`${appr.length} approved${appr.length ? ` · billable value ${money(billVal, s.currency)}` : ""}.`);
+    else lines.push("Left as draft for review in Campfire.");
+    lines.push(...notes);
+    const approveErrs = drafts.filter(e => e.error);
+    if (approveErrs.length) lines.push(`\n${approveErrs.length} stayed in draft: ${approveErrs[0].error}\nFix the rate in Campfire (or here, with a bill rate) and click Approve in the ledger.`);
+    if (failed.length) lines.push(`\n✗ ${failed.length} couldn't be created: ${failed[0].error}`);
+    pmsg(failed.length || approveErrs.length ? "err" : "ok", lines.join("\n"));
+    return !failed.length;
+  }
+
+  function entryFrom(d) {
+    return {
+      id: d.id, date: d.date, hours: Number(d.hours), status: d.status, billable: d.billable,
+      rate_bill: d.rate_bill, amount_bill: d.amount_bill != null ? Number(d.amount_bill) : null,
+      amount_cost: d.amount_cost != null ? Number(d.amount_cost) : null, error: null,
+    };
+  }
+
+  async function approve(row, quiet) {
+    const drafts = row.entries.filter(e => e.id && e.status === "draft");
+    for (let i = 0; i < drafts.length; i++) {
+      if (!quiet) pmsg("info", `Approving ${i + 1} of ${drafts.length}…`);
+      const e = drafts[i];
+      const r = await api("PATCH", `/time/api/entry/${e.id}`, { status: "approved" });
+      if (r.ok) Object.assign(e, entryFrom(r.data));
+      else e.error = errOf(r);
+    }
+    if (!quiet) {
+      const left = drafts.filter(e => e.status === "draft");
+      render();
+      if (left.length) pmsg("err", `${drafts.length - left.length} approved, ${left.length} still draft: ${left[0].error}`);
+      else pmsg("ok", `✓ Approved ${drafts.length} ${drafts.length === 1 ? "entry" : "entries"} on ${projLabel(row.project)}.`);
+    }
+  }
+
+  async function deleteDrafts(row) {
+    const drafts = row.entries.filter(e => e.id && e.status === "draft");
+    if (!drafts.length) return;
+    if (!(await window.ledgerConfirm(`Delete ${drafts.length} draft ${drafts.length === 1 ? "entry" : "entries"} from ${projLabel(row.project)} in Campfire?`, "Delete"))) return;
+    let ok = 0, err = "";
+    for (const e of drafts) {
+      const r = await api("DELETE", `/time/api/entry/${e.id}`);
+      if (r.ok || r.status === 204) { e.status = "deleted"; ok++; } else err = errOf(r);
+    }
+    if (row.entries.every(e => e.status === "deleted" || e.status === "failed")) ledger.splice(ledger.indexOf(row), 1);
+    render();
+    pmsg(err ? "err" : "ok", err ? `Deleted ${ok}; ${drafts.length - ok} failed: ${err}` : `Deleted ${ok} draft ${ok === 1 ? "entry" : "entries"}.`);
+  }
+
+  // ---------- Ledger
+  function render() {
+    const tbody = $("[data-pledger]");
+    $("[data-pempty]").style.display = ledger.length ? "none" : "block";
+    $("[data-ptotals]").style.display = ledger.length ? "flex" : "none";
+    tbody.innerHTML = "";
+    let tH = 0, tB = 0, tC = 0, tN = 0;
+    for (const row of ledger) {
+      const live = row.entries.filter(e => e.id && e.status !== "deleted");
+      const hrs = r2(live.reduce((t, e) => t + e.hours, 0));
+      const appr = live.filter(e => e.status === "approved");
+      const drafts = live.filter(e => e.status === "draft");
+      const failed = row.entries.filter(e => e.status === "failed");
+      const bill = r2(appr.reduce((t, e) => t + (e.amount_bill || 0), 0));
+      const cost = r2(appr.reduce((t, e) => t + (e.amount_cost || 0), 0));
+      const rates = [...new Set(appr.map(e => e.rate_bill).filter(v => v != null))];
+      tH += hrs; tB += bill; tC += cost; tN += live.length;
+
+      const pills = [];
+      if (appr.length) pills.push(`<span class="pill ok">Approved · ${appr.length}</span>`);
+      if (drafts.length) pills.push(`<span class="pill muted" title="${esc((drafts.find(e => e.error) || {}).error || "")}">Draft · ${drafts.length}</span>`);
+      if (failed.length) pills.push(`<span class="pill err" title="${esc(failed[0].error)}">Failed · ${failed.length}</span>`);
+      const ids = live.map(e => "#" + e.id).join(", ");
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${row.logged}</td>
+        <td>${esc(row.employee)}</td>
+        <td><a class="plink" href="${APP_URL}${row.project.id}?tab=time" target="_blank" rel="noopener">${esc(row.project.number || "#" + row.project.id)}</a> <span class="hint">${esc(row.project.name)}</span></td>
+        <td>${row.start === row.end ? row.start : row.start + " → " + row.end}</td>
+        <td class="num" title="${esc(ids)}">${live.length}</td>
+        <td class="num">${hrs.toFixed(2)}</td>
+        <td class="num">${rates.length === 1 ? money(rates[0], row.currency) : (rates.length ? "mixed" : "—")}</td>
+        <td class="num">${appr.length ? money(bill, row.currency) : "—"}</td>
+        <td>${pills.join(" ") || '<span class="pill muted">—</span>'}</td>
+        <td><div class="row-actions"></div></td>`;
+      const actions = $(".row-actions", tr);
+      if (drafts.length) {
+        const a = document.createElement("button");
+        a.className = "link"; a.type = "button"; a.textContent = "Approve";
+        a.addEventListener("click", () => approve(row, false));
+        const d = document.createElement("button");
+        d.className = "danger"; d.type = "button"; d.textContent = "Delete drafts";
+        d.addEventListener("click", () => deleteDrafts(row));
+        actions.append(a, d);
+      } else if (appr.length) {
+        const s = document.createElement("span");
+        s.className = "hint"; s.style.margin = "0"; s.textContent = "Locked";
+        s.title = "Approved time can't be edited or deleted. Add an adjusting entry in Campfire.";
+        actions.append(s);
+      } else if (failed.length) {
+        const d = document.createElement("button");
+        d.className = "danger"; d.type = "button"; d.textContent = "Remove";
+        d.addEventListener("click", () => { ledger.splice(ledger.indexOf(row), 1); render(); });
+        actions.append(d);
+      }
+      tbody.appendChild(tr);
+    }
+    $("[data-ptotal-hrs]").textContent = tH.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    $("[data-ptotal-bill]").textContent = money(tB);
+    $("[data-ptotal-cost]").textContent = money(tC);
+    $("[data-ptotal-cnt]").textContent = String(tN);
+  }
+
+  // ---------- Submit
+  const submitBtn = $("[data-hsubmit]");
+  submitBtn.addEventListener("click", async () => {
+    if (dest === "contract") {
+      submitBtn.disabled = true;
+      try { await window.__hoursLedger.submitContract(); } finally { submitBtn.disabled = false; }
+      return;
+    }
+    const v = snapshotAndValidate();
+    if (v.error) { pmsg("err", v.error); return; }
+    submitBtn.disabled = true;
+    try {
+      if (dest === "both") {
+        pmsg("info", "Pushing usage to the contract…");
+        const ok = await window.__hoursLedger.submitContract();
+        if (!ok) { pmsg("err", "The contract push didn't go through (see the message above), so nothing was sent to the project."); return; }
+      }
+      await pushProject(v.snap);
+    } catch (e) {
+      render();
+      pmsg("err", (e && e.message ? e.message : String(e)) +
+        (e instanceof TypeError ? "\n\nCouldn\'t reach the Revenue Ledger server. Try again in a minute." : ""));
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+
+  $('[data-clear="hours"]').addEventListener("click", () => {
+    pf("project").value = "";
+    pf("cost").value = "";
+    pf("status").value = "approved";
+    pf("billable").value = "yes";
+    pf("timeType").value = "regular";
+    pf("split").value = "weekdays";
+    pmsg(null);
+    refreshPreview();
+  });
+
+  // ---------- Init
+  // Deep link from Campfire's navigation: ?dest=contract|project|both
+  const qDest = new URLSearchParams(location.search).get("dest");
+  if (["contract", "project", "both"].includes(qDest)) dest = qDest;
+  setDest(["contract", "project", "both"].includes(dest) ? dest : "contract");
+  render();
+  $("#refreshBtn").addEventListener("click", loadProjectData);
+  let deb;
+  tokenEl.addEventListener("input", () => { clearTimeout(deb); deb = setTimeout(() => { if (token()) loadProjectData(); }, 600); });
+  loadProjectData();
+})();
+</script>
+</body>
+</html>
